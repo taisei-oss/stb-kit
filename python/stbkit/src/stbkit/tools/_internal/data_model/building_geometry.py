@@ -55,7 +55,7 @@ def _new_offsets_array() -> array[int]:
 
 def _vector3(value: Sequence[float], *, name: str) -> Vector3d:
     """任意コレクションのVector3dへの変換。
-    NaNや無限大のチェックも行うことで、rustへ渡る前に不整値を排除する。
+    NaNや無限大のチェックも行うことで、rustへ渡る前に不正値を排除する。
     """
     if len(value) != 3:
         raise ValueError(f"{name}のlenは3である必要があります")

@@ -4,6 +4,7 @@
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
+import math
 import os
 from collections.abc import Iterator
 from pathlib import Path
@@ -14,11 +15,12 @@ from ..._internal.name_converter import private_field_name
 from ..._internal.optional_dependencies.xmlschema_validator import (
     validate_by_xsd,
 )
+from ...data_model._internal.stb_types import DataType
 from ...data_model.common import StBridgeElement, StBridgeRoot, _FieldKind
-from ...repository import get_repository
 from ...stb_exceptions import ReferenceElementNotFoundError, SchemaError
 from ...stb_reporting import Code, Phase, Reporter
 from .common import BaseValidator, CompositeValidator, ValidationContext
+from .validators.axes_validator import ParallelAxisValidator
 
 
 def _uses_xsd(*, xsd_path: Path | None, require_xsd: bool) -> bool:
@@ -68,6 +70,43 @@ class FieldValidator(BaseValidator):
         for field_name, field_info in obj._fields.items():
             p_field_name = private_field_name(field_name)
             value: Any = getattr(obj, p_field_name)
+            # 非数はdouble型なのでスキーマ違反とは言えないが、
+            # 問題が生じやすいためinfoで報告する
+            if (
+                field_info.kind == _FieldKind.ATTRIBUTE
+                and field_info.data_type
+                in (
+                    DataType.FLOAT,
+                    DataType.LENGTH,
+                    DataType.NON_NEGATIVE_LENGTH,
+                    DataType.ANGLE,
+                    DataType.RATIO,
+                )
+                and value is not None
+                and not math.isfinite(value)
+            ):
+                reporter.info(
+                    message=f"属性[{obj._xml_name(field_name)}]の値[{value}]が無限大またはNaNです",
+                    code=Code.SCHEMA_ERROR,
+                    phase=Phase.VALIDATE,
+                    stb_element=obj,
+                    attr_name=field_name,
+                    value=value,
+                )
+            elif (
+                field_info.kind == _FieldKind.CONTENT
+                and field_info.data_type == DataType.MONOLIST_LENGTH
+                and value is not None
+                and any(not math.isfinite(item) for item in value)
+            ):
+                reporter.info(
+                    message=f"要素[{obj._xml_name()}]の内容[{value}]に無限大またはNaNが含まれています",
+                    code=Code.SCHEMA_ERROR,
+                    phase=Phase.VALIDATE,
+                    stb_element=obj,
+                    attr_name=field_name,
+                    value=value,
+                )
             if use_xsd:
                 if field_info.kind == _FieldKind.ELEMENT:
                     if isinstance(value, StBridgeElement):
@@ -99,7 +138,7 @@ class FieldValidator(BaseValidator):
                                     for invalid_value in obj._extension._invalid_values
                                 )
                             ):
-                                msg = f"不整値を退避したため、{msg}"
+                                msg = f"不正値を退避したため、{msg}"
                             reporter.warning(
                                 message=msg,
                                 code=Code.SCHEMA_ERROR,
@@ -204,7 +243,7 @@ class ReferenceValidator(BaseValidator):
 
     def validate(self, ctx: ValidationContext) -> bool:
         stb: StBridgeRoot = ctx.obj()
-        repository = get_repository(stb)
+        repository = ctx.repository()
         elements: list[StBridgeElement] = list(self._iter_elements(stb))
         is_valid: bool = True
 
@@ -247,7 +286,41 @@ class ReferenceValidator(BaseValidator):
             for ref_field_name in repository._reference_field_names(element):
                 ref_value: Any = getattr(element, private_field_name(ref_field_name))
                 if ref_value is None:
+                    # StbNodeはON_GRID,OTHER以外の場合はid_memberが必要
+                    # 仕様書 v2.1.1 p.4-3,4-4
+                    if (
+                        element._xml_name() == "StbNode"
+                        and hasattr(element, "kind_or_none")
+                        and element.kind_or_none not in ("ON_GRID", "OTHER", None)
+                    ):
+                        ctx.reporter.error(
+                            message="StbNodeのkindがON_GRID,OTHER以外の場合はid_memberが必要です",
+                            code=Code.SCHEMA_ERROR,
+                            phase=Phase.VALIDATE,
+                            stb_element=element,
+                            attr_name="id_member",
+                            value=None,
+                        )
+                        is_valid = False
                     continue
+                else:
+                    # StbNodeはON_GRIDの場合はid_memberを指定しない
+                    # 仕様書 v2.1.1 p.4-4
+                    if (
+                        element._xml_name() == "StbNode"
+                        and hasattr(element, "kind_or_none")
+                        and element.kind_or_none == "ON_GRID"
+                    ):
+                        ctx.reporter.error(
+                            message="StbNodeのkindがON_GRIDの場合はid_memberを指定しません",
+                            code=Code.SCHEMA_ERROR,
+                            phase=Phase.VALIDATE,
+                            stb_element=element,
+                            attr_name="id_member",
+                            value=str(ref_value),
+                        )
+                        is_valid = False
+                        continue
                 try:
                     repository._deref_field(element, ref_field_name)
                 except ReferenceElementNotFoundError as e:
@@ -265,6 +338,27 @@ class ReferenceValidator(BaseValidator):
                     )
                     is_valid = False
                 except SchemaError as e:
+                    # StbNodeのkindがOTHERの場合のid_memberの扱いは
+                    # 下記で議論中のためinfoとする
+                    # https://github.com/taisei-oss/stb-kit/discussions/4
+                    if (
+                        element._xml_name() == "StbNode"
+                        and hasattr(element, "kind_or_none")
+                        and element.kind_or_none == "OTHER"
+                        and ref_field_name == "id_member"
+                    ):
+                        ctx.reporter.info(
+                            message=(
+                                'kind="OTHER"のStbNodeにid_memberが設定されています: '
+                                f"{ref_value}"
+                            ),
+                            code=Code.SPECIFICATION_INFO,
+                            phase=Phase.VALIDATE,
+                            stb_element=element,
+                            attr_name=ref_field_name,
+                            value=str(ref_value),
+                        )
+                        continue
                     ctx.reporter.warning(
                         message=e.message,
                         code=Code.SCHEMA_ERROR,
@@ -449,4 +543,5 @@ class SchemaValidator(CompositeValidator):
         validators.append(FieldValidator())
         validators.append(EmptyValueValidator())
         validators.append(ReferenceValidator())
+        validators.append(ParallelAxisValidator())
         super().__init__(validators)

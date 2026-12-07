@@ -6,6 +6,7 @@
 
 from dataclasses import dataclass
 from enum import StrEnum
+from fnmatch import fnmatchcase
 from pathlib import Path
 from typing import Any
 
@@ -152,21 +153,41 @@ class RoundTripSpec:
     enable_repair: bool = False
     expect_error: type[Exception] | None = None
     schema_check_line_count_diff: int = 0
+    schema_check_golden_subdir: str | None = None
 
     @property
     def schema_check_path(self) -> Path:
+        if self.schema_check_golden_subdir is not None:
+            return (
+                self.case_dir
+                / "schema_check"
+                / self.schema_check_golden_subdir
+                / f"{self.source_path.name}.txt"
+            )
         return self.case_dir / f"schema_check.{self.source_path.name}.txt"
 
     @property
     def schema_check_no_xsd_path(self) -> Path:
+        if self.schema_check_golden_subdir is not None:
+            return (
+                self.case_dir
+                / "schema_check_no_xsd"
+                / self.schema_check_golden_subdir
+                / f"{self.source_path.name}.txt"
+            )
         return self.case_dir / f"schema_check_no_xsd.{self.source_path.name}.txt"
 
 
 class FixtureCase:
-    def __init__(self, case_dir: Path) -> None:
+    def __init__(self, case_dir: Path, *, group_input: Path | None = None) -> None:
         self.case_dir: Path = case_dir
-        self.meta: dict[str, Any] = self._load_yaml(case_dir / "case.yml")
+        self.group_input: Path | None = group_input
+        self.meta: dict[str, Any] = self._load_yaml(
+            case_dir / ("cases.yml" if group_input is not None else "case.yml")
+        )
         self.case_id: str = str(self.meta["id"])
+        if group_input is not None:
+            self.case_id = f"{self.case_id}:{group_input.name}"
 
     @staticmethod
     def _load_yaml(path: Path) -> dict[str, Any]:
@@ -272,7 +293,9 @@ class FixtureCase:
         )
 
         input_path: Path | None = None
-        if "filename" in item:
+        if self.group_input is not None:
+            input_path = self.group_input
+        elif "filename" in item:
             file_name: Any = item["filename"]
             if not isinstance(file_name, str):
                 raise ValueError(
@@ -351,7 +374,12 @@ class FixtureCase:
         stem_parts: tuple[str, ...] = _next_stem_parts(
             parent_stem_parts, src_format=parent_format, dst_format=dst_format
         )
-        output_path: Path = self._output_path_for_stem_parts(stem_parts, dst_format)
+        if self.group_input is not None:
+            route = ".".join(fmt.value for fmt in route_formats[1:])
+            ext = _get_extension(dst_format.to_data_format_set().format)
+            output_path = self.case_dir / route / f"{self.group_input.stem}{ext}"
+        else:
+            output_path = self._output_path_for_stem_parts(stem_parts, dst_format)
         log_path: Path = self._log_path_for_output(output_path)
         compare_options: CompareOptions = self._parse_compare_options(node)
         line_count_diff: int = self._parse_schema_check_line_count_diff_from_item(
@@ -434,6 +462,9 @@ class FixtureCase:
                     enable_repair=input_spec.enable_repair,
                     expect_error=input_spec.expect_error,
                     schema_check_line_count_diff=input_spec.schema_check_line_count_diff,
+                    schema_check_golden_subdir="input"
+                    if self.group_input is not None
+                    else None,
                 )
             )
 
@@ -449,6 +480,12 @@ class FixtureCase:
                             compare_options=spec.compare_options,
                             enable_repair=spec.enable_repair,
                             schema_check_line_count_diff=spec.schema_check_line_count_diff,
+                            schema_check_golden_subdir=".".join(
+                                route_format.value
+                                for route_format in spec.route_formats[1:]
+                            )
+                            if self.group_input is not None
+                            else None,
                         )
                     )
 
@@ -460,33 +497,91 @@ class FixtureRepository:
         self.fixtures_root: Path = fixtures_root
         self.cases_dir: Path = fixtures_root / "cases"
 
-    def list_case_ids(self) -> list[str]:
-        if not self.cases_dir.exists():
-            return []
-        case_dirs = [
+    @staticmethod
+    def _group_inputs(case_dir: Path, meta: dict[str, Any]) -> list[Path]:
+        item: Any = meta.get("input")
+        if not isinstance(item, dict) or not isinstance(item.get("filename"), str):
+            raise ValueError(
+                f"{case_dir / 'cases.yml'}: input.filenameは文字列である必要があります"
+            )
+        pattern: str = item["filename"]
+        if not pattern or "/" in pattern or "\\" in pattern or pattern in (".", ".."):
+            raise ValueError(
+                f"{case_dir / 'cases.yml'}: input.filenameは"
+                "ファイル名のパターンである必要があります"
+            )
+        input_dir: Path = case_dir / "input"
+        paths: list[Path] = sorted(
             path
-            for path in self.cases_dir.iterdir()
-            if path.is_dir() and (path / "case.yml").exists()
-        ]
-        case_dirs.extend(
-            child
-            for parent in self.cases_dir.iterdir()
-            if parent.is_dir()
-            for child in parent.iterdir()
-            if child.is_dir() and (child / "case.yml").exists()
+            for path in input_dir.iterdir()
+            if path.is_file() and fnmatchcase(path.name, pattern)
         )
-        return sorted(path.relative_to(self.cases_dir).as_posix() for path in case_dirs)
+        if not paths:
+            raise ValueError(
+                f"{input_dir}: input.filenameに一致するファイルがありません: {pattern}"
+            )
+        stems: list[str] = [path.stem.lower() for path in paths]
+        if len(set(stems)) != len(stems):
+            raise ValueError(f"{input_dir}: 出力ファイル名が重複します")
+        return paths
+
+    def _case_entries(self) -> dict[str, tuple[Path, Path | None]]:
+        if not self.cases_dir.exists():
+            return {}
+        parents: list[Path] = [
+            path for path in self.cases_dir.iterdir() if path.is_dir()
+        ]
+        case_dirs = parents + [
+            child for parent in parents for child in parent.iterdir() if child.is_dir()
+        ]
+        entries: dict[str, tuple[Path, Path | None]] = {}
+        for path in case_dirs:
+            if (path / "case.yml").exists():
+                case_id: str = path.relative_to(self.cases_dir).as_posix()
+                if case_id in entries:
+                    raise ValueError(f"ケースIDが重複しています: {case_id}")
+                entries[case_id] = (path, None)
+            if (path / "cases.yml").exists():
+                meta: dict[str, Any] = FixtureCase._load_yaml(path / "cases.yml")
+                group_id = meta["id"]
+                if (
+                    not isinstance(group_id, str)
+                    or not group_id
+                    or any(char in group_id for char in ":/\\")
+                    or group_id in (".", "..")
+                ):
+                    raise ValueError(
+                        f"{path / 'cases.yml'}: idは"
+                        "コロンや区切り文字を含まない名前である必要があります"
+                    )
+                for input_path in self._group_inputs(path, meta):
+                    case_id = f"{group_id}:{input_path.name}"
+                    if case_id in entries:
+                        raise ValueError(f"ケースIDが重複しています: {case_id}")
+                    entries[case_id] = (path, input_path)
+        return entries
+
+    def list_case_ids(self) -> list[str]:
+        return sorted(self._case_entries())
 
     def get_case(self, case_id: str) -> FixtureCase:
-        case_dir = self.cases_dir / case_id
-        if not case_dir.exists():
+        if ":" not in case_id:
+            case_dir = self.cases_dir / case_id
+            if case_dir.exists():
+                return FixtureCase(case_dir)
+        entry = self._case_entries().get(case_id)
+        if entry is None:
             raise FileNotFoundError(f"Case not found: {case_id}")
-        return FixtureCase(case_dir)
+        return FixtureCase(entry[0], group_input=entry[1])
 
     def iter_conversion_node_specs(self) -> list[ConversionNodeSpec]:
         result: list[ConversionNodeSpec] = []
-        for case_id in self.list_case_ids():
-            result.extend(self.get_case(case_id).conversion_node_specs())
+        entries = self._case_entries()
+        for case_id in sorted(entries):
+            case_dir, group_input = entries[case_id]
+            result.extend(
+                FixtureCase(case_dir, group_input=group_input).conversion_node_specs()
+            )
         return result
 
     def iter_roundtrip_specs(
@@ -497,9 +592,11 @@ class FixtureRepository:
         include_conversion_outputs: bool = True,
     ) -> list[RoundTripSpec]:
         result: list[RoundTripSpec] = []
-        for case_id in self.list_case_ids():
+        entries = self._case_entries()
+        for case_id in sorted(entries):
+            case_dir, group_input = entries[case_id]
             result.extend(
-                self.get_case(case_id).iter_roundtrip_specs(
+                FixtureCase(case_dir, group_input=group_input).iter_roundtrip_specs(
                     fmt=fmt,
                     include_input=include_input,
                     include_conversion_outputs=include_conversion_outputs,

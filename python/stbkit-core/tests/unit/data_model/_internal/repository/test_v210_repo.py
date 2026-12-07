@@ -51,7 +51,7 @@ def test_repository_v210_storage_keys() -> None:
                 stb_sec_steel=StbSecSteel(
                     stb_sec_build_h=[
                         StbSecBuildH(
-                            name="BH-700x300x12x16", a=700, b=300, t1=12, t2=16
+                            name="BH-700x300x12x16", a=700.0, b=300.0, t1=12.0, t2=16.0
                         )
                     ]
                 )

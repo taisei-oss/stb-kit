@@ -66,6 +66,8 @@ class Code(StrEnum):
     """スキーマ違反"""
     SCHEMA_VERSION_MISMATCH = "schema_version_mismatch"
     """スキーマのバージョンが異なる"""
+    SPECIFICATION_INFO = "specification_info"
+    """仕様上のWARNINGまではいかない程度の注意事項"""
     SPECIFICATION_MISMATCH = "specification_mismatch"
     """仕様の都合で変換不可能"""
     TEST = "test"

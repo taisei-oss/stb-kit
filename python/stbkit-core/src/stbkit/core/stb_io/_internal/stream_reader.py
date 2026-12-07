@@ -262,7 +262,9 @@ class _StbDataModelBuilder:
         ):
             setattr(element, py_attr_name, [int(item) for item in content.split()])
         elif field_info.xml_type == "monolist_length":
-            setattr(element, py_attr_name, [float(item) for item in content.split()])
+            element._set_attribute_by_str(
+                py_attr_name, content, raw_attr_name=py_attr_name
+            )
         else:
             setattr(element, py_attr_name, content)
 

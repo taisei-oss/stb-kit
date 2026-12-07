@@ -66,7 +66,7 @@ def _repair_element_unknown_section(
     ):
         return
     try:
-        context.repo._deref_field(girder, "id_section")
+        context.repo._deref_field(girder, id_section_attr_name)
     except ReferenceElementNotFoundError:
         unknown_id: int = _get_unknown_section_id(context=context)
         setattr(girder, f"{id_section_attr_name}_or_none", unknown_id)

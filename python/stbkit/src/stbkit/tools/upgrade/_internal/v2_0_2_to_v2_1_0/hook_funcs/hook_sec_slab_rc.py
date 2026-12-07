@@ -15,7 +15,7 @@ def convert_sec_figure_slab_rc(
     v210: stb_v2_1_0.StbSecFigureSlabRcConventional = (
         stb_v2_1_0.StbSecFigureSlabRcConventional()
     )
-    if v202.stb_sec_slab_rc_straight:
+    if v202.stb_sec_slab_rc_straight_or_none:
         v202_straight: stb_v2_0_2.StbSecSlabRcStraight = v202.stb_sec_slab_rc_straight
         v210_straight: stb_v2_1_0.StbSecSlabRcConventionalStraight = (
             stb_v2_1_0.StbSecSlabRcConventionalStraight(depth=v202_straight.depth)

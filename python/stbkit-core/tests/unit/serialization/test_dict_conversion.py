@@ -55,11 +55,14 @@ def _sample_stb(module: Any) -> StBridgeRoot:
     )
     nodes: StBridgeElement = module.StbNodes(stb_node=[node])
     model: StBridgeElement = module.StbModel(stb_nodes=nodes)
-    common: StBridgeElement = module.StbCommon(
-        project_name="dict test",
-        app_name="stbkit",
-        app_version="0.0.0",
-    )
+    common_kwargs: dict[str, Any] = {
+        "project_name": "dict test",
+        "app_name": "stbkit",
+    }
+    # app_versionはv2.0.1にはない
+    if "app_version" in module.StbCommon._fields:
+        common_kwargs["app_version"] = "0.0.0"
+    common: StBridgeElement = module.StbCommon(**common_kwargs)
     stb: StBridgeRoot = module.StBridge(
         version=module.VERSION,
         stb_common=common,

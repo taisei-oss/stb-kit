@@ -5,12 +5,14 @@
 # file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
 from stbkit.core.data_model import stb_v2_0_2, stb_v2_1_0
+from stbkit.core.data_model._internal.type_validation import validate_length
 from stbkit.core.data_model.common import StBridgeElement
 from stbkit.core.repository import RepositoryV2_0_2
 from stbkit.core.stb_exceptions import NoneAccessError
 from stbkit.core.stb_reporting import Reporter
 
 from ....._internal.utils import girder_utils
+from ...common import checked_value
 
 
 def post_girder(
@@ -114,13 +116,39 @@ def post_girder(
                         )
         distances_rc.sort()
         distances_s.sort()
-        if distances_s:
+        if distances_s and _check_distances(
+            distances_s, "StbGirderSteelSwitch", v210_girder, reporter
+        ):
             v210_girder.stb_girder_steel_switch = [
                 stb_v2_1_0.StbGirderSteelSwitch(order=index + 1, distance=distance)
                 for index, distance in enumerate(distances_s)
             ]
-        if distances_rc:
+        if distances_rc and _check_distances(
+            distances_rc, "StbGirderConcreteSwitch", v210_girder, reporter
+        ):
             v210_girder.stb_girder_concrete_switch = [
                 stb_v2_1_0.StbGirderConcreteSwitch(order=index + 1, distance=distance)
                 for index, distance in enumerate(distances_rc)
             ]
+
+
+def _check_distances(
+    distances: list[float],
+    switch_name: str,
+    v210_girder: stb_v2_1_0.StbGirder,
+    reporter: Reporter,
+) -> bool:
+    is_valid: bool = True
+    for distance in distances:
+        checked: float | None = checked_value(
+            distance,
+            validate_length,
+            description=f"変換後の{switch_name}のdistance",
+            action=f"この梁の{switch_name}を作成しませんでした",
+            calculated=True,
+            stb_element=v210_girder,
+            reporter=reporter,
+        )
+        if checked is None:
+            is_valid = False
+    return is_valid

@@ -18,6 +18,7 @@ from typing import (
     ClassVar,
     Final,
     Protocol,
+    Self,
     SupportsIndex,
     cast,
     get_args,
@@ -85,6 +86,15 @@ class _FieldInfo:
         return result
 
 
+def _check_element_type(
+    item: StBridgeElement, item_type: type[StBridgeElement] | None, where: str
+) -> None:
+    if item_type is not None and not isinstance(item, item_type):
+        raise TypeError(
+            f"{where}には{item_type.__name__}を設定してください: {type(item).__name__}"
+        )
+
+
 class _AutoModel(type):
     def __new__(
         cls: type[_AutoModel],
@@ -147,6 +157,8 @@ class _AutoModel(type):
                             )
                     elif not isinstance(value, StBridgeElement):
                         raise TypeError(f"{key_}にはStBridgeElementを設定してください")
+                    else:
+                        _check_element_type(value, type(self)._child_class(key_), key_)
 
                     old: object = getattr(self, p_name, None)
                     if (
@@ -174,11 +186,14 @@ class _AutoModel(type):
                                 "list()等でコピーしてから設定してください"
                             )
                     items: list[Any] = list(value)
+                    item_type: type[StBridgeElement] = type(self)._child_class(key_)
+                    # 変更前にすべてチェックする。途中で失敗したらリストを変えない
                     for item in items:
                         if not isinstance(item, StBridgeElement):
                             raise TypeError(
                                 f"{key_}はStBridgeElementのリストである必要があります"
                             )
+                        _check_element_type(item, item_type, key_)
                     current: Any = getattr(self, p_name, None)
                     if isinstance(current, _StBridgeElementList):
                         current.clear()
@@ -186,7 +201,10 @@ class _AutoModel(type):
                         self._clear_invalid_value(key_)
                     else:
                         self._set_attribute_for_setter(
-                            key_, _StBridgeElementList(parent=self, iterable=items)
+                            key_,
+                            _StBridgeElementList(
+                                parent=self, iterable=items, item_type=item_type
+                            ),
                         )
 
                 if f_info.kind == _FieldKind.ELEMENT:
@@ -222,18 +240,50 @@ class _AutoModel(type):
                     make_getter_or_none(), make_setter()
                 )
 
-        def __init__(self: Any, **kwargs: dict[str, Any]) -> None:
+        # 継承したクラスでも親のフィールドを初期化するため、基底のフィールドも含める
+        all_fields: dict[str, _FieldInfo] = {}
+        for base in reversed(bases):
+            base_fields: object = getattr(base, _ATTR_NAME_FIELDS, None)
+            if isinstance(base_fields, dict):
+                all_fields.update(base_fields)
+        all_fields.update(fields)
+        # 初期化高速化のため、初期化する名前リストをもっておく
+        none_names: tuple[str, ...] = tuple(
+            private_field_name(k)
+            for k, fi in all_fields.items()
+            if not (fi.kind == _FieldKind.ELEMENT and fi.max_occurs != 1)
+        )
+        list_keys: tuple[str, ...] = tuple(
+            k
+            for k, fi in all_fields.items()
+            if fi.kind == _FieldKind.ELEMENT and fi.max_occurs != 1
+        )
+        # 子要素の型はクラス生成時点で、まだ定義されていない場合があるため、
+        # 最初に初期化するときに準備する
+        list_types: tuple[tuple[str, type[StBridgeElement]], ...] | None = (
+            None if list_keys else ()
+        )
+
+        def __init__(self: Any, **kwargs: Any) -> None:
+            nonlocal list_types
             StBridgeElement.__init__(self)
-            for field_name, field_info in fields.items():
-                value: Any = kwargs.get(field_name)
-                if field_info.kind == _FieldKind.ELEMENT and field_info.max_occurs != 1:
-                    if value is None:
-                        value = _StBridgeElementList(parent=self)
-                    elif isinstance(value, (list, tuple)):
-                        value = _StBridgeElementList(parent=self, iterable=value)
-                if isinstance(value, StBridgeElement):
-                    value._attach_to_parent(self)
-                self._set_attribute(field_name, value)
+            for p_name in none_names:
+                setattr(self, p_name, None)
+            if list_types is None:
+                list_types = tuple(
+                    (private_field_name(k), type(self)._child_class(k))
+                    for k in list_keys
+                )
+            for p_name, item_type in list_types:
+                setattr(self, p_name, _StBridgeElementList(self, (), item_type))
+            for field_name, value in kwargs.items():
+                if field_name not in all_fields:
+                    raise TypeError(f"{name}に引数{field_name}はありません")
+                if value is not None:
+                    # プロパティのセッターを通し、セッターと同じチェックを行う
+                    # Noneは未設定とする
+                    # （後で設定するかもしれないので、必須チェックはしない）
+                    setattr(self, field_name, value)
 
         if "__init__" not in namespace:
             namespace["__init__"] = __init__
@@ -323,6 +373,7 @@ class StBridgeElement(metaclass=_AutoModel):
 
     __slots__ = ("__weakref__", "_extension", "_parent_ref")
     _fields: ClassVar[dict[str, _FieldInfo]] = {}
+    _child_classes: ClassVar[dict[str, type[StBridgeElement]]]
 
     def __init__(self) -> None:
         self._parent_ref: weakref.ref[StBridgeElement] | None = None
@@ -530,6 +581,9 @@ class StBridgeElement(metaclass=_AutoModel):
         field_str = ", ".join(field_strs)
         return f"{self.__class__.__name__}({field_str})"
 
+    def _get_attribute(self, key: str) -> Any:
+        return getattr(self, private_field_name(key), None)
+
     def _clear_invalid_value(self, key: str) -> None:
         if self._extension is not None and self._extension._invalid_values is not None:
             self._extension._invalid_values = [
@@ -548,7 +602,7 @@ class StBridgeElement(metaclass=_AutoModel):
         """属性を設定する。(セッター用)
 
         チェック等は行わず設定するため、事前にバリデーションなどが完了した後に呼び出す。
-        不整値がある場合は削除する。
+        不正値がある場合は削除する。
         """
         self._set_attribute(key, value)
         self._clear_invalid_value(key)
@@ -591,17 +645,17 @@ class StBridgeElement(metaclass=_AutoModel):
         set_value: Any = None,
         is_xsd_invalid: bool = True,
     ) -> _InvalidValue:
-        """不整値を記録し、属性を設定する。
+        """不正値を記録し、属性または内容を設定する。
 
         Args:
             key: 属性名。
             value: 元の値。
-            reason: 不整値の理由。
+            reason: 不正値の理由。
             set_value: 属性に設定する値。省略した場合はNone。
-            is_xsd_invalid: XSDでも不整値と扱われるかどうか。
+            is_xsd_invalid: XSDでも不正値と扱われるかどうか。
         """
         invalid = _InvalidValue(
-            kind=_FieldKind.ATTRIBUTE,
+            kind=self._field_info(key).kind,
             value=value,
             path=self._path_xml(attr_name=key),
             reason=reason,
@@ -709,7 +763,18 @@ class StBridgeElement(metaclass=_AutoModel):
         """子要素の型を返します。
 
         リストの子要素の場合はリストアイテムの型を返します。
+        型の解決結果はクラスごとに保持します。
         """
+        child_classes: dict[str, type[StBridgeElement]] | None = cls.__dict__.get(
+            "_child_classes"
+        )
+        if child_classes is None:
+            child_classes = {}
+            cls._child_classes = child_classes
+        child_class: type[StBridgeElement] | None = child_classes.get(attr_name)
+        if child_class is not None:
+            return child_class
+
         field_info: _FieldInfo | None = cls._fields.get(attr_name)
         if field_info is None:
             raise ValueError(f"{cls.__name__}に属性{attr_name}はありません")
@@ -726,17 +791,26 @@ class StBridgeElement(metaclass=_AutoModel):
         if isinstance(py_type, str):
             # 文字列で保持されるものは、定義モジュールから解決する
             class_name: str = py_type.removeprefix("list[").removesuffix("]")
-            module: ModuleType | None = sys.modules.get(cls.__module__)
+            owner: type = next(
+                (
+                    c
+                    for c in cls.__mro__
+                    if attr_name in c.__dict__.get(_ATTR_NAME_FIELDS, {})
+                ),
+                cls,
+            )
+            module: ModuleType | None = sys.modules.get(owner.__module__)
             if module is None:
-                raise ValueError(f"{cls.__module__}が読み込まれていません")
+                raise ValueError(f"{owner.__module__}が読み込まれていません")
             try:
                 py_type = getattr(module, class_name)
             except AttributeError:
                 raise ValueError(
-                    f"{cls.__module__}に{class_name}はありません"
+                    f"{owner.__module__}に{class_name}はありません"
                 ) from None
         if not isinstance(py_type, type) or not issubclass(py_type, StBridgeElement):
             raise TypeError(f"{cls.__name__}.{attr_name}の子要素型情報が不正です")
+        child_classes[attr_name] = py_type
         return py_type
 
     def _xml_name(self, attr_name: str | None = None) -> str:
@@ -1038,17 +1112,20 @@ class StBridgeRoot(StBridgeElement):
 class _StBridgeElementList[TElement: StBridgeElement](list[TElement]):
     """子要素を格納するリスト
 
-    ユーザーには普通のlistとして見せるが、parent処理を行うために内部的にはこのクラスで管理する。"""
+    ユーザーには普通のlistとして見せるが、parent処理を行うために内部的にはこのクラスで管理する。
+    item_typeを指定した場合は、その型の要素のみ格納できる。"""
 
-    __slots__ = ("__weakref__", "_parent_ref")
+    __slots__ = ("__weakref__", "_item_type", "_parent_ref")
 
     def __init__(
         self,
         parent: StBridgeElement | None = None,
         iterable: Iterable[TElement] = (),
+        item_type: type[StBridgeElement] | None = None,
     ) -> None:
         super().__init__()
         self._parent_ref: weakref.ref[StBridgeElement] | None = None
+        self._item_type: type[StBridgeElement] | None = item_type
         if parent is not None:
             self._attach_to_parent(parent)
         if iterable:
@@ -1056,6 +1133,7 @@ class _StBridgeElementList[TElement: StBridgeElement](list[TElement]):
 
     def append(self, item: TElement) -> None:
         if isinstance(item, StBridgeElement):
+            _check_element_type(item, self._item_type, "子要素リスト")
             if self._parent is not None:
                 item._attach_to_parent(self._parent)
         else:
@@ -1065,6 +1143,7 @@ class _StBridgeElementList[TElement: StBridgeElement](list[TElement]):
     def extend(self, it: Iterable[TElement]) -> None:
         for x in it:
             if isinstance(x, StBridgeElement):
+                _check_element_type(x, self._item_type, "子要素リスト")
                 if self._parent is not None:
                     x._attach_to_parent(self._parent)
             else:
@@ -1073,8 +1152,18 @@ class _StBridgeElementList[TElement: StBridgeElement](list[TElement]):
                 )
             super().append(x)
 
+    # __add__(+)は別の型との複合リストを作る場合があるので、
+    # 型チェックは行わない。
+    # __iadd__(+=)は子要素型をチェックする。
+    # __add__と__iadd__で型が異なるため、mypyエラーが起こるので、
+    # type: ignoreで無視する。
+    def __iadd__(self, items: Iterable[TElement]) -> Self:  # type: ignore[override, misc]
+        self.extend(tuple(items) if items is self else items)
+        return self
+
     def insert(self, i: SupportsIndex, item: TElement) -> None:
         if isinstance(item, StBridgeElement):
+            _check_element_type(item, self._item_type, "子要素リスト")
             if self._parent is not None:
                 item._attach_to_parent(self._parent)
         else:
@@ -1137,6 +1226,7 @@ class _StBridgeElementList[TElement: StBridgeElement](list[TElement]):
             raise NotImplementedError("スライスの代入はサポートしていません")
         if not isinstance(item, StBridgeElement):
             raise TypeError("子要素リストにはStBridgeElementのみ追加できます")
+        _check_element_type(item, self._item_type, "子要素リスト")
         old_item: TElement = self[i]
         if old_item is item:
             return

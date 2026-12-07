@@ -21,6 +21,7 @@ from . import _stb_v2_0_2_repair, _stb_v2_1_0_repair, _stb_v2_1_1_repair
 from ._common import Defaults, ElementRepairHook, RepairContext
 from ._repair_bar_arrangement import _repair_stb_sec_beam_rc
 from ._repair_node import _repair_node
+from ._repair_reference import repair_reference
 from ._repair_unknown_section import repair_unknown_section
 
 
@@ -179,6 +180,7 @@ _ELEMENT_HOOKS: tuple[ElementRepairHook, ...] = (
     _repair_node,
     _repair_stb_sec_beam_rc,
     repair_unknown_section,
+    repair_reference,
 )
 
 

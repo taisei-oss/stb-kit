@@ -47,7 +47,13 @@ def _create_model() -> StBridge:
     columns = stb.stb_model.ensure.stb_members().ensure.stb_columns().stb_column
     for i in range(MAX_STORY):
         nodes.append(
-            StbNode(id=(i + 1) * 100, x=0, y=0, z=i * 5000, kind=StbNodeKind.ON_GRID)
+            StbNode(
+                id=(i + 1) * 100,
+                x=0.0,
+                y=0.0,
+                z=i * 5000.0,
+                kind=StbNodeKind.ON_GRID,
+            )
         )
         if i < MAX_STORY - 1:
             columns.append(

@@ -4,7 +4,7 @@
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from types import ModuleType
 from typing import Any, Protocol
 
@@ -17,6 +17,7 @@ from stbkit.core.data_model.common import (
     StBridgeRoot,
     _StBridgeExtensionElement,
 )
+from stbkit.core.stb_exceptions import SchemaError
 from stbkit.core.stb_reporting import Code, Phase, Reporter
 
 
@@ -26,6 +27,48 @@ class ElementHook(Protocol):
     def __call__(
         self, before: StBridgeElement, after: StBridgeElement, *, reporter: Reporter
     ) -> None: ...
+
+
+def checked_value[T](
+    value: T,
+    validator: Callable[[Any], None],
+    *,
+    description: str,
+    action: str,
+    calculated: bool,
+    stb_element: StBridgeElement,
+    reporter: Reporter,
+) -> T | None:
+    """新版に渡す値をチェックする。
+
+    不正な値はreporterに記録し、Noneを返す。
+
+    Args:
+        value: 対象の値。
+        validator: 値のバリデーション関数。不正な場合はSchemaErrorを投げるもの。
+        description: 何の値か(例: "StbGirderSteelSwitchのdistance")。
+        action: 不正な場合に行った処置(例: "StbGirderSteelSwitchを作成しませんでした")。
+        calculated: 計算した値の場合はTrue。値の不正としてerrorで記録する。
+            Falseの場合は、旧版と新版の仕様の違いによるものなのでwarningにする。
+        stb_element: 対象要素。
+        reporter: 記録するreporter。
+    """
+    try:
+        validator(value)
+    except SchemaError as e:
+        reason: str = "計算結果" if calculated else "旧版の値"
+        emit = reporter.error if calculated else reporter.warning
+        emit(
+            message=(
+                f"{description}の{reason}[{value}]が不正なため、{action}: {e.message}"
+            ),
+            code=Code.SCHEMA_ERROR,
+            phase=Phase.UPGRADE,
+            stb_element=stb_element,
+            value=str(value),
+        )
+        return None
+    return value
 
 
 def _clone_extension_element(element: StBridgeElement) -> _StBridgeExtensionElement:

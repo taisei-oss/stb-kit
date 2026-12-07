@@ -43,8 +43,13 @@ XSDファイルを利用しない場合は、stbkit-coreのデータモデル定
 #### 属性の内容について
 
 - 属性が空文字列""の場合はエラーとします。
-- booleanがtrueまたはfalseであるか確認します。
+- boolean型がtrueまたはfalseであるか確認します。
   XMLの仕様上では0または1で表現する場合がありますが、ST-Bridge仕様としてはtrueまたはfalseである必要があります(ST-Bridge v2.1.1 仕様書 1.5節より)。なお、0または1が指定された場合もエラーは出しますが、読み込みは正しく行います。
+- double型が固定小数点表記であるか確認します。ST-Bridge仕様としては固定小数点表記である必要があります（ST-Bridge v2.1.1 仕様書 1.5節より）。指数表記の場合はエラーを出しますが、読み込みは正しく行います。
+- INF、-INF、NaNはXMLの仕様上許されるため、エラーとはしませんが、読み込み時にinfoとして情報を記録します。
+  Infinity, -Infinity, nanなどの表記はXMLの仕様上正しくないためエラーとしますが、読み込みは正しく行います。
+- 長さ(xsdのlength)はdouble型のチェックの他、0より大きいことを確認します。(ST-Bridge v2.1.1仕様書 1.6節より)
+  - 長さの集合型(xsdのmonolist_length)の内容も、各値について長さのチェックを行います。
 
 #### 参照のチェック
 
@@ -60,8 +65,11 @@ XSDファイルを利用しない場合は、stbkit-coreのデータモデル定
 !!! note "参照チェックの対象外"
     キー及び参照の検証は現在計算編には対応していません。ExtObjectについても対応していません。monolist等の内容にある参照も対応していません。
 
-!!! note "StbNodeのid_member"
-    StbNodeでkindがOTHERまたはON_GRIDの場合、id_memberが指定されていても、参照先が不明なためエラーになります。仕様として許容されるのかは現在議論中です。[Discussions](https://github.com/taisei-oss/stb-kit/discussions/4)
+##### StbNodeのid_memberについて
+
+- StbNodeのid_memberは、kindがON_GRIDまたはOTHER以外の場合は必須となります。
+- kindがON_GRIDの場合はid_memberを指定しません。
+- OTHERの場合、id_memberが指定されていても、参照先が不明なためinfoとして情報を記録します。仕様として許容されるのかは現在議論中です。[Discussions](https://github.com/taisei-oss/stb-kit/discussions/4)
 
 ### 拡張情報の扱い
 

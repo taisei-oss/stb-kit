@@ -70,7 +70,10 @@ def select_elements(
                         setattr(
                             element,
                             private_field_name(key),
-                            _StBridgeElementList(parent=element),
+                            _StBridgeElementList(
+                                parent=element,
+                                item_type=type(element)._child_class(key),
+                            ),
                         )
                     continue
                 # exclude指定がある場合は除外
@@ -81,7 +84,10 @@ def select_elements(
                         setattr(
                             element,
                             private_field_name(key),
-                            _StBridgeElementList(parent=element),
+                            _StBridgeElementList(
+                                parent=element,
+                                item_type=type(element)._child_class(key),
+                            ),
                         )
                     continue
 

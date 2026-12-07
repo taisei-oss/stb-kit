@@ -7,6 +7,7 @@
 from abc import ABC, abstractmethod
 
 from ...data_model.common import StBridgeElement, StBridgeRoot
+from ...repository.repo_common import RepositoryBase
 from ...stb_reporting import Code, NullReporter, Phase, Reporter, Severity
 
 
@@ -84,10 +85,11 @@ class ValidationContext:
         self._report_load: bool = not use_xsd
         self._use_xsd: bool = use_xsd
         self.reporter: Reporter = reporter
-        # 退避済みの不整値を報告するかどうか。
+        self._repo: RepositoryBase | None = None
+        # 退避済みの不正値を報告するかどうか。
         # 読み込み時やスキーマチェック時は
-        # 元ファイルの不整値を報告する必要があるため、Trueにする
-        # 編集後や出力時のチェックでは、すでに不整値が退避されているためFalseにする。
+        # 元ファイルの不正値を報告する必要があるため、Trueにする
+        # 編集後や出力時のチェックでは、すでに不正値が退避されているためFalseにする。
         self._report_invalid_values: bool = _report_invalid_values
 
     def obj(self) -> StBridgeRoot:
@@ -112,6 +114,13 @@ class ValidationContext:
             assert self._stb is not None, "StBridgeまたはXMLのいずれかが必要です"
             self._xml = _raw_dumps(self._stb, reporter=NullReporter(), _strict=False)
         return self._xml
+
+    def repository(self) -> RepositoryBase:
+        if self._repo is None:
+            from ...repository import get_repository
+
+            self._repo = get_repository(self.obj())
+        return self._repo
 
 
 class BaseValidator(ABC):

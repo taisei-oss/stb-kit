@@ -143,6 +143,9 @@ except NoneAccessError:
 `except AttributeError`や`except Exception`で広く捕捉するのは、属性名の誤りなど、想定外のエラーが判別できなくなるので避けたほうが良いです。
 
 コンストラクタは各属性を初期化することができます。
+コンストラクタに渡した値は、プロパティの代入と同様チェックを行い、不正値は例外になります。
+Noneを渡した引数は未設定として扱います。
+子要素は、子要素の型の要素のみ設定できます。それ以外の要素は`TypeError`になります。
 
 ### 子要素の探索
 
@@ -256,10 +259,13 @@ from stbkit.api.stb_v2_1_1 import StbNode, StbNodeKind
 
 # コンストラクタで値を設定できます
 node: StbNode = StbNode(id=1)
+# 実数の属性にはfloatを渡してください(intは型エラーになります)
+node_with_coordinate: StbNode = StbNode(id=2, x=1.0, y=2.0, z=0.0)
 # 初期化後に値を代入することもできます
 # guidはuuid.UUID型になります。
 node.guid = uuid.uuid4()
 # XML属性名をsnake_caseにしたものになります
+# double型の属性にはfloatを渡してください(intは型エラーになります)
 node.x = 1.0
 node.y = 2.0
 # 通常アクセスの型はオプショナルでないため、Noneでなければ数値演算なども可能です。

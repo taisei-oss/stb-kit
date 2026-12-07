@@ -6,6 +6,7 @@
 
 from __future__ import annotations
 
+import math
 from collections.abc import Callable, Sequence
 from enum import Enum
 from typing import TYPE_CHECKING, Any, Final
@@ -180,6 +181,8 @@ def validate_monolist_length(
             element=element,
             attr_name=attr_name,
         )
+    for item in value:
+        validate_length(item, element=element, attr_name=attr_name)
 
 
 def validate_non_negative_integer(
@@ -301,13 +304,26 @@ def validate_uuid(
 VALID_IN_XSD_TAG: Final = "[valid_in_xsd]"
 
 
+def _float_format_check(value: str, typed_value: float) -> str | None:
+    if "e" in value.lower():
+        # 根拠: ST-Bridge v2.1.1 仕様書 1.5節
+        return (
+            "ST-Bridgeはdouble型は表記は固定小数点型式とする必要があります"
+            f"{VALID_IN_XSD_TAG}"
+        )
+    if not math.isfinite(typed_value) and value not in ("INF", "-INF", "NaN"):
+        message = "XMLのdouble型はINF、-INF、NaNのいずれかで記載する必要があります"
+        return message
+    return None
+
+
 def str_to_angle(
     value: str, *, element: StBridgeElement | None = None, attr_name: str | None = None
-) -> Angle:
+) -> tuple[Angle, str | None]:
     try:
         result: Angle = float(value)
         validate_angle(result, element=element, attr_name=attr_name)
-        return result
+        return result, _float_format_check(value, result)
     except (TypeError, ValueError):
         raise SchemaError(
             f"angleに変換できない値です: {value}", element=element, attr_name=attr_name
@@ -370,9 +386,10 @@ def str_to_enum(
 
 def str_to_float(
     value: str, *, element: StBridgeElement | None = None, attr_name: str | None = None
-) -> float:
+) -> tuple[float, str | None]:
     try:
-        return float(value)
+        typed_value: float = float(value)
+        return typed_value, _float_format_check(value, typed_value)
     except (TypeError, ValueError):
         raise SchemaError(
             f"floatに変換できない値です: {value}", element=element, attr_name=attr_name
@@ -392,11 +409,11 @@ def str_to_int(
 
 def str_to_length(
     value: str, *, element: StBridgeElement | None = None, attr_name: str | None = None
-) -> Length:
+) -> tuple[Length, str | None]:
     try:
         result: Length = float(value)
         validate_length(result, element=element, attr_name=attr_name)
-        return result
+        return result, _float_format_check(value, result)
     except (TypeError, ValueError):
         raise SchemaError(
             f"lengthに変換できない値です: {value}", element=element, attr_name=attr_name
@@ -437,12 +454,24 @@ def str_to_monolist_id(
 
 def str_to_monolist_length(
     value: str, *, element: StBridgeElement | None = None, attr_name: str | None = None
-) -> MonolistLength:
+) -> tuple[MonolistLength, str | None]:
     try:
-        items = value.split(" ")
-        result: MonolistLength = [float(item.strip()) for item in items]
+        result: MonolistLength = []
+        errors: list[str] = []
+        for item in value.split():
+            typed_value, error = str_to_length(
+                item, element=element, attr_name=attr_name
+            )
+            result.append(typed_value)
+            if error and error not in errors:
+                errors.append(error)
         validate_monolist_length(result, element=element, attr_name=attr_name)
-        return result
+        if not errors:
+            return result, None
+        message = "\n".join(error.replace(VALID_IN_XSD_TAG, "") for error in errors)
+        if all(VALID_IN_XSD_TAG in error for error in errors):
+            message += VALID_IN_XSD_TAG
+        return result, message
     except (TypeError, ValueError):
         raise SchemaError(
             f"monolist_lengthに変換できない値です: {value}",
@@ -468,11 +497,11 @@ def str_to_non_negative_integer(
 
 def str_to_non_negative_length(
     value: str, *, element: StBridgeElement | None = None, attr_name: str | None = None
-) -> NonNegativeLength:
+) -> tuple[NonNegativeLength, str | None]:
     try:
         result: NonNegativeLength = float(value)
         validate_non_negative_length(result, element=element, attr_name=attr_name)
-        return result
+        return result, _float_format_check(value, result)
     except (TypeError, ValueError):
         raise SchemaError(
             f"non_negative_lengthに変換できない値です: {value}",
@@ -514,11 +543,11 @@ def str_to_positive_integer_list(
 
 def str_to_ratio(
     value: str, *, element: StBridgeElement | None = None, attr_name: str | None = None
-) -> Ratio:
+) -> tuple[Ratio, str | None]:
     try:
         result: Ratio = float(value)
         validate_ratio(result, element=element, attr_name=attr_name)
-        return result
+        return result, _float_format_check(value, result)
     except (TypeError, ValueError):
         raise SchemaError(
             f"ratioに変換できない値です: {value}", element=element, attr_name=attr_name
@@ -570,21 +599,19 @@ def str_to_typed_value(
     """
     match data_type:
         case DataType.ANGLE:
-            return str_to_angle(value, element=element, attr_name=attr_name), None
+            return str_to_angle(value, element=element, attr_name=attr_name)
         case DataType.BOOL:
             return str_to_bool(value, element=element, attr_name=attr_name)
         case DataType.FLOAT:
-            return str_to_float(value, element=element, attr_name=attr_name), None
+            return str_to_float(value, element=element, attr_name=attr_name)
         case DataType.INT:
             return str_to_int(value, element=element, attr_name=attr_name), None
         case DataType.LENGTH:
-            return str_to_length(value, element=element, attr_name=attr_name), None
+            return str_to_length(value, element=element, attr_name=attr_name)
         case DataType.MONOLIST:
             return str_to_monolist(value, element=element, attr_name=attr_name), None
         case DataType.MONOLIST_LENGTH:
-            return str_to_monolist_length(
-                value, element=element, attr_name=attr_name
-            ), None
+            return str_to_monolist_length(value, element=element, attr_name=attr_name)
         case DataType.MONOLIST_ID:
             return str_to_monolist_id(value, element=element, attr_name=attr_name), None
         case DataType.NON_NEGATIVE_INTEGER:
@@ -594,7 +621,7 @@ def str_to_typed_value(
         case DataType.NON_NEGATIVE_LENGTH:
             return str_to_non_negative_length(
                 value, element=element, attr_name=attr_name
-            ), None
+            )
         case DataType.POSITIVE_INTEGER:
             return str_to_positive_integer(
                 value, element=element, attr_name=attr_name
@@ -604,7 +631,7 @@ def str_to_typed_value(
                 value, element=element, attr_name=attr_name
             ), None
         case DataType.RATIO:
-            return str_to_ratio(value, element=element, attr_name=attr_name), None
+            return str_to_ratio(value, element=element, attr_name=attr_name)
         case DataType.STR:
             return str_to_str(value, element=element, attr_name=attr_name), None
         case DataType.UUID:
