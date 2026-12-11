@@ -195,23 +195,31 @@ def stb_to_element_data(
                 stb_footing_to_line_element(repo, stb_footing, node_coords, reporter)
             )
     # 階の処理
-    if story_mode == StoryMode.LOOKING_DOWN or story_mode == StoryMode.LOOKING_UP:
-        m_repo: MembershipRepository = (
-            MembershipRepository(
-                stb=stb, repository=repo, looking_down=True, reporter=reporter
+    if story_mode in (
+        StoryMode.STRENGTH_CONCRETE,
+        StoryMode.LOOKING_DOWN,
+        StoryMode.LOOKING_UP,
+    ):
+        if story_mode == StoryMode.STRENGTH_CONCRETE:
+            m_repo = MembershipRepository(
+                stb=stb, repository=repo, has_strength_concrete=True, reporter=reporter
             )
-            if story_mode == StoryMode.LOOKING_DOWN
-            else MembershipRepository(
-                stb=stb, repository=repo, looking_up=True, reporter=reporter
+        elif story_mode == StoryMode.LOOKING_DOWN:
+            m_repo = MembershipRepository(
+                stb=stb, repository=repo, has_looking_down=True, reporter=reporter
             )
-        )
+        else:
+            m_repo = MembershipRepository(
+                stb=stb, repository=repo, has_looking_up=True, reporter=reporter
+            )
         member_to_story: dict[tuple[type[StBridgeElement], int], int] = {}
         for story_id, membership in m_repo.stories.items():
-            member_ids = (
-                membership.looking_up_member_ids
-                if story_mode == StoryMode.LOOKING_UP
-                else membership.looking_down_member_ids
-            )
+            if story_mode == StoryMode.STRENGTH_CONCRETE:
+                member_ids = membership.strength_concrete_member_ids
+            elif story_mode == StoryMode.LOOKING_UP:
+                member_ids = membership.looking_up_member_ids
+            else:
+                member_ids = membership.looking_down_member_ids
             for item in member_ids:
                 member_to_story[item] = story_id
         for ele in result:

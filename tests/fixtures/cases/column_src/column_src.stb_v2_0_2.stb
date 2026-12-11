@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <ST_BRIDGE xmlns:xs="http://www.w3.org/2001/XMLSchema" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns="https://www.building-smart.or.jp/dl" version="2.0.2">
- <StbCommon project_name="test" app_name="stbkit-studio" app_version="0.1.0-beta.5" convert_app_name="stbkit-core-rs" convert_app_version="0.1.0-beta.5"/>
+ <StbCommon project_name="test" app_name="stbkit-studio" app_version="0.1.0-beta.5" convert_app_name="stbkit-core-rs" convert_app_version="0.1.0-beta.5" strength_concrete="FC24"/>
  <StbModel>
   <StbNodes>
    <StbNode id="11" X="0" Y="0" Z="0" kind="ON_GRID"/>

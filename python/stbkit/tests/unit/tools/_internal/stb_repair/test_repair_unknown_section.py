@@ -10,7 +10,10 @@ import pytest
 from stbkit.core.stb_reporting import CollectingReporter
 from stbkit.testutils.constants import models
 
-from stbkit.tools._internal.stb_repair._common import Defaults, RepairContext
+from stbkit.tools._internal.stb_repair._common import (
+    RepairContext,
+    get_repair_defaults,
+)
 from stbkit.tools._internal.stb_repair._repair_unknown_section import (
     _get_unknown_section_id,
 )
@@ -20,7 +23,7 @@ from stbkit.tools._internal.stb_repair._repair_unknown_section import (
 def test_repair_unknown_section_get_unknown_section_id(module: ModuleType) -> None:
     context = RepairContext(
         stb=module.StBridge(),
-        defaults=Defaults(steel_strength="SS400", default_length=0.1),
+        defaults=get_repair_defaults(),
         reporter=CollectingReporter(),
     )
     unknown_section_id = _get_unknown_section_id(context)

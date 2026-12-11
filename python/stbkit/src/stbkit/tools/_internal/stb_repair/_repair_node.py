@@ -52,12 +52,13 @@ def _repair_node(element: StBridgeElement, /, *, context: RepairContext) -> None
             # 節点の場所によってはST-Bridgeの仕様上正しくない可能性がある。
             # それでも、id_memberが未設定の節点をそのままとし、参照切れなどが生じる
             # よりは安全であると判断している。
+            before_kind: str | None = element.kind_or_none
             element.kind_or_none = "OTHER"
             context.reporter.error(
-                f"節点種類[{element.kind_or_none}]はid_memberが必須であるため、kindを'OTHER'に変更します",
+                f"節点種類[{before_kind}]はid_memberが必須であるため、kindを'OTHER'に変更します",
                 code=Code.REPAIR_LOG,
                 phase=Phase.REPAIR,
                 stb_element=element,
                 attr_name="id_member",
-                value=None,
+                value=before_kind,
             )

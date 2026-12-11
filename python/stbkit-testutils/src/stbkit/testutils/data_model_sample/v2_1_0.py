@@ -22,6 +22,7 @@ def v2_1_0_minimum() -> stb_v2_1_0.StBridge:
 def v2_1_0_has_monolist_id() -> stb_v2_1_0.StBridge:
     stb: stb_v2_1_0.StBridge = v2_1_0_minimum()
     stb.stb_common.project_name = "has monolist id"
+    stb.stb_common.strength_concrete = "FC24"
     stb.stb_model.stb_nodes = stb_v2_1_0.StbNodes(
         stb_node=[
             stb_v2_1_0.StbNode(

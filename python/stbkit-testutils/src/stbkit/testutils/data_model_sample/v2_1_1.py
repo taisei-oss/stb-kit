@@ -37,6 +37,7 @@ def v2_1_1_minimum() -> StBridge:
 
 def v2_1_1_rc_column() -> StBridge:
     stb: StBridge = v2_1_1_minimum()
+    stb.stb_common.strength_concrete = "FC24"
     stb.stb_model.stb_nodes = StbNodes(
         stb_node=[
             StbNode(id=1, x=0.0, y=0.0, z=0.0, kind=StbNodeKind.ON_GRID),

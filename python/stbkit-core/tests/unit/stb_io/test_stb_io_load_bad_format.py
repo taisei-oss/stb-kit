@@ -16,7 +16,8 @@ from stbkit.core.stb_reporting import CollectingReporter, Severity
 
 _STB_WITH_NUMERIC_BOOL: Final = """<?xml version="1.0" encoding="UTF-8"?>
 <ST_BRIDGE xmlns="https://www.building-smart.or.jp/dl" version="2.1.1">
- <StbCommon project_name="numeric_bool_error" app_name="stbkit" app_version="0.0.0"/>
+ <StbCommon project_name="numeric_bool_error" app_name="stbkit"
+   app_version="0.0.0" strength_concrete="FC24"/>
  <StbModel>
   <StbNodes>
    <StbNode id="1" X="0" Y="0" Z="0" kind="ON_GRID"/>

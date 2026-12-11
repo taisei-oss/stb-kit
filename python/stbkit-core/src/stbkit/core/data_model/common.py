@@ -27,8 +27,11 @@ from typing import (
 )
 
 from .._internal.name_converter import private_field_name, property_name
-from ..stb_exceptions import NoneAccessError, SchemaError
+from ..stb_exceptions import NoneAccessError, SchemaError, TypeMismatchError
 from ._internal.stb_types import DataType
+from ._internal.type_validation import (
+    STRENGTH_CONCRETE_ATTR_NAME as _STRENGTH_CONCRETE_ATTR_NAME,
+)
 from ._internal.type_validation import VALID_IN_XSD_TAG as _VALID_IN_XSD_TAG
 from ._internal.type_validation import any_to_typed_value as _any_to_typed_value
 from ._internal.type_validation import make_attribute_setter as _make_attribute_setter
@@ -683,7 +686,10 @@ class StBridgeElement(metaclass=_AutoModel):
         if value is None:
             self._set_attribute(key, None)
             return None
-        if value == "":
+        if value == "" and not (
+            key == _STRENGTH_CONCRETE_ATTR_NAME and fi.data_type == DataType.STR
+        ):
+            # コンクリート強度は別途チェックされるのでここではスキップする
             return self._set_invalid_attribute(
                 key, value, "属性に空の値が指定されています"
             )
@@ -701,7 +707,8 @@ class StBridgeElement(metaclass=_AutoModel):
                 )
             self._set_attribute(key, typed_value)
         except SchemaError as e:
-            return self._set_invalid_attribute(key, value, e.message)
+            reason = str(e) if isinstance(e, TypeMismatchError) else e.message
+            return self._set_invalid_attribute(key, value, reason)
         return None
 
     def _set_attribute_by_str(
@@ -723,7 +730,10 @@ class StBridgeElement(metaclass=_AutoModel):
         if value is None:
             self._set_attribute(key, None)
             return None
-        if value == "":
+        if value == "" and not (
+            key == _STRENGTH_CONCRETE_ATTR_NAME and fi.data_type == DataType.STR
+        ):
+            # コンクリート強度は別途チェックされるのでここではスキップする
             return self._set_invalid_attribute(
                 key, value, "属性に空の値が指定されています"
             )

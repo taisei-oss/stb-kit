@@ -410,7 +410,10 @@ def _field_value_to_external(
 
     if (
         profile.value_style is ValueStyle.XML
-        and field_info.kind is _FieldKind.CONTENT
+        and (
+            field_info.kind is _FieldKind.CONTENT
+            or field_info.data_type is DataType.LIST_FLOAT
+        )
         and isinstance(value, list)
     ):
         return " ".join(_xml_scalar(item) for item in value)
@@ -1034,7 +1037,21 @@ def _read_scalar_value(
         return
 
     try:
-        if value is None:
+        if field_info.data_type is DataType.LIST_FLOAT and value is not None:
+            if profile.value_style is ValueStyle.XML:
+                if not isinstance(value, str):
+                    raise TypeError("XMLの属性はstrで指定してください")
+                if value:
+                    element._set_attribute_by_str(
+                        field_name,
+                        value,
+                        raw_attr_name=element._xml_name(field_name),
+                    )
+                else:
+                    setattr(element, field_name, [])
+            else:
+                setattr(element, field_name, value)
+        elif value is None:
             element._set_attribute_by_any(field_name, None)
         elif field_info.data_type is DataType.INT_ENUM:
             enum_value = _to_int_enum_value(element, field_name, field_info, value)

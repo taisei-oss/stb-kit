@@ -1,6 +1,6 @@
 # STB-KIT
 
-STB-KIT(商標登録出願中) はST-Bridgeを扱うためのオープンソースツールキットです。
+STB-KITはST-Bridgeを扱うためのオープンソースツールキットです。
 
 _An open-source toolkit for handling ST-Bridge._
 
@@ -226,6 +226,6 @@ ST-Bridgeの仕様だけでなく、構造設計での実際の利用方法を�
 
 
 ## 18. 知的財産について
-商標（出願中）およびstbkitに含まれ得る特許（出願中）に関する取り扱いは[INTELLECTUAL PROPERTY GUIDELINES](IP.md)を参照してください。
+商標およびstbkitに含まれ得る特許（出願中）に関する取り扱いは[INTELLECTUAL PROPERTY GUIDELINES](IP.md)を参照してください。
 
 Copyright 2026 TAISEI CORPORATION

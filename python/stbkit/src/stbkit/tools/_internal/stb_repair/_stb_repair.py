@@ -4,9 +4,10 @@
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-from typing import Any, get_args
+from typing import Any, Protocol, get_args, runtime_checkable
 
 from stbkit.core._internal.name_converter import private_field_name
+from stbkit.core._internal.utils.version_utils import V2_0_2
 from stbkit.core.data_model._internal.stb_types import DataType
 from stbkit.core.data_model.common import (
     StBridgeElement,
@@ -14,11 +15,24 @@ from stbkit.core.data_model.common import (
     _FieldInfo,
     _FieldKind,
 )
-from stbkit.core.stb_reporting import Code, Phase, Reporter, get_reporter
+from stbkit.core.membership._internal.strength_concrete import (
+    StrengthConcreteResolver,
+    StrengthConcreteSource,
+)
+from stbkit.core.stb_exceptions import SchemaError
+from stbkit.core.stb_reporting import (
+    Code,
+    Phase,
+    Reporter,
+    get_reporter,
+)
 
-from ..constants import REPAIR_DEFAULT_LENGTH_MM
 from . import _stb_v2_0_2_repair, _stb_v2_1_0_repair, _stb_v2_1_1_repair
-from ._common import Defaults, ElementRepairHook, RepairContext
+from ._common import (
+    ElementRepairHook,
+    RepairContext,
+    RepairDefaults,
+)
 from ._repair_bar_arrangement import _repair_stb_sec_beam_rc
 from ._repair_node import _repair_node
 from ._repair_reference import repair_reference
@@ -67,7 +81,7 @@ def _repair_required_length(
 
 
 def _default_value_for_field(
-    field_info: _FieldInfo, *, defaults: Defaults
+    field_info: _FieldInfo, *, defaults: RepairDefaults
 ) -> Any | None:
     match field_info.data_type:
         case DataType.FLOAT:
@@ -184,18 +198,64 @@ _ELEMENT_HOOKS: tuple[ElementRepairHook, ...] = (
 )
 
 
+@runtime_checkable
+class _HasStrengthConcrete(Protocol):
+    @property
+    def strength_concrete_or_none(self) -> str | None: ...
+
+    @strength_concrete_or_none.setter
+    def strength_concrete_or_none(self, value: str | None) -> None: ...
+
+
+def _repair_strength_concrete(*, context: RepairContext) -> None:
+    if context.version < V2_0_2:
+        return
+
+    stb_common = context.stb._get_attribute("stb_common")
+    if (
+        isinstance(stb_common, _HasStrengthConcrete)
+        and stb_common.strength_concrete_or_none is not None
+    ):
+        return
+    stb_model = context.stb._get_attribute("stb_model")
+    if (
+        not isinstance(stb_model, StBridgeElement)
+        or stb_model._get_attribute("stb_members") is None
+    ):
+        return
+    resolver = StrengthConcreteResolver(
+        context.stb, repository=context.repo, reporter=context.reporter
+    )
+    missing_strength: bool = False
+    for _, strength in resolver.iter_members(only_concrete=True):
+        if strength.source is StrengthConcreteSource.UNKNOWN:
+            missing_strength = True
+    if not missing_strength:
+        return
+
+    if not isinstance(stb_common, StBridgeElement) or not isinstance(
+        stb_common, _HasStrengthConcrete
+    ):
+        raise SchemaError("StbCommonがありません")
+    stb_common.strength_concrete_or_none = context.defaults.strength_concrete
+    context.reporter.warning(
+        "コンクリート強度が取得できない部材があるため、"
+        f"StbCommonのコンクリート強度にデフォルト値[{context.defaults.strength_concrete}]を設定しました",
+        code=Code.REPAIR_LOG,
+        phase=Phase.REPAIR,
+        stb_element=stb_common,
+        attr_name="strength_concrete",
+    )
+
+
 def repair_stb(
     stb: StBridgeRoot,
     *,
+    defaults: RepairDefaults,
     reporter: Reporter | None = None,
-    default_steel_strength: str = "SS400",
-    default_length: float = REPAIR_DEFAULT_LENGTH_MM,
 ) -> None:
     if reporter is None:
         reporter = get_reporter()
-    defaults: Defaults = Defaults(
-        steel_strength=default_steel_strength, default_length=default_length
-    )
     context: RepairContext = RepairContext(
         stb=stb, defaults=defaults, reporter=reporter
     )
@@ -215,3 +275,5 @@ def repair_stb(
             _stb_v2_0_2_repair.repair_stb(stb, context=context)
         case _:
             pass
+
+    _repair_strength_concrete(context=context)

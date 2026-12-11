@@ -292,6 +292,15 @@ class ShapeBox(Shape):
         ]
         return result
 
+    def get_in_point2ds(self) -> list[Vector2d]:
+        result: list[Vector2d] = [
+            Vector2d(-self.b / 2.0 + self.t, -self.a / 2.0 + self.t),
+            Vector2d(self.b / 2.0 - self.t, -self.a / 2.0 + self.t),
+            Vector2d(self.b / 2.0 - self.t, self.a / 2.0 - self.t),
+            Vector2d(-self.b / 2.0 + self.t, self.a / 2.0 - self.t),
+        ]
+        return result
+
     def get_position_point(self, position: ShapePosition) -> Vector2d:
         match position:
             case ShapePosition.BOTTOM_CENTER:

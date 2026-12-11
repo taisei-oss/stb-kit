@@ -11,6 +11,7 @@ from stbkit.api import StBridgeRoot, dumps, loads
 from stbkit.api.experimental import from_dict, to_dict
 from stbkit.core.data_model._internal.filter_option import FilterOption
 from stbkit.core.stb_io._internal.loader import _detect_encoding
+from stbkit.tools._internal.stb_repair._common import get_repair_defaults
 from stbkit.tools._internal.stb_repair._stb_repair import repair_stb
 
 from .comparators import XmlComparator
@@ -30,7 +31,7 @@ def roundtrip_stb(
     in_str: str = input.read_text(encoding=encoding)
     stb_in: StBridgeRoot = loads(in_str)
     if enable_repair:
-        repair_stb(stb_in, reporter=None)
+        repair_stb(stb_in, reporter=None, defaults=get_repair_defaults())
     out_str: str = dumps(stb_in)
     xml_comparator: XmlComparator = XmlComparator(
         ignore_application_information=ignore_application_information,

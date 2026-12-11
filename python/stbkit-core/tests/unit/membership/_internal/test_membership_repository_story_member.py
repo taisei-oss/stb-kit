@@ -94,12 +94,12 @@ def test_membership_repository_story_member() -> None:
     validate_schema(stb, reporter=reporter)
     assert reporter.is_valid(), reporter.report.to_text()
     m_repo: MembershipRepository = MembershipRepository(
-        stb, looking_up=True, looking_down=True, concrete_strength=True
+        stb, has_looking_up=True, has_looking_down=True, has_strength_concrete=True
     )
     story_1 = m_repo.stories[1]
     assert story_1.node_ids == {200}
     assert story_1.member_ids == set()
-    assert story_1.concrete_strength_member_ids == {(StbColumn, 100)}
+    assert story_1.strength_concrete_member_ids == {(StbColumn, 100)}
     assert story_1.looking_up_member_ids == {(StbColumn, 100)}
     assert story_1.looking_down_member_ids == {
         (StbColumn, 200),
@@ -110,7 +110,7 @@ def test_membership_repository_story_member() -> None:
     story_2 = m_repo.stories[2]
     assert story_2.node_ids == {500}
     assert story_2.member_ids == set()
-    assert story_2.concrete_strength_member_ids == {(StbColumn, 400)}
+    assert story_2.strength_concrete_member_ids == {(StbColumn, 400)}
     assert story_2.looking_up_member_ids == {
         (StbColumn, 200),
         (StbColumn, 300),

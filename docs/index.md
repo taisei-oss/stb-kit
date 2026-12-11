@@ -1,6 +1,6 @@
 # STB-KIT ドキュメント
 
-**STB-KIT**(商標登録出願中)はST-Bridgeを扱うためのオープンソースツールキットです。
+**STB-KIT**はST-Bridgeを扱うためのオープンソースツールキットです。
 
 _An open-source toolkit for handling ST-Bridge._
 

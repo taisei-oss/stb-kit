@@ -18,6 +18,7 @@ from stbkit.core.stb_exceptions import UnsupportedStbVersionError
 from stbkit.core.stb_reporting import NullReporter
 from stbkit.core.stb_typing import StbVersion
 
+from ...._internal.stb_repair._common import get_repair_defaults
 from ...._internal.stb_repair._stb_repair import repair_stb
 from ....upgrade._internal.upgrade import upgrade_to
 from .data import (
@@ -222,5 +223,9 @@ class StbRepairStep[TStb: StBridgeRoot](_ExecutableStep[StbData[TStb], StbData[T
         *,
         context: _ExecutionContext,
     ) -> _ExecutionResult[StbData[TStb]]:
-        repair_stb(data.value, reporter=context.reporter or NullReporter())
+        repair_stb(
+            data.value,
+            reporter=context.reporter or NullReporter(),
+            defaults=get_repair_defaults(),
+        )
         return _ExecutionResult(output=data)

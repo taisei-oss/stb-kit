@@ -20,6 +20,8 @@ class CompositeOutputMode(Enum):
 
 
 class StoryMode(Enum):
+    STRENGTH_CONCRETE = "strength_concrete"
+    """コンクリート強度の階所属"""
     LOOKING_DOWN = "looking_down"
     """見下げ"""
     LOOKING_UP = "looking_up"
@@ -32,6 +34,6 @@ class StoryMode(Enum):
 class ConvertOptionStbToIfc:
     cft_output_mode: CompositeOutputMode = CompositeOutputMode.RC_AND_STEEL
     src_output_mode: CompositeOutputMode = CompositeOutputMode.RC_AND_STEEL
-    story_mode: StoryMode = StoryMode.LOOKING_DOWN
+    story_mode: StoryMode = StoryMode.STRENGTH_CONCRETE
     use_opening_element: bool = True
     """開口をIfcOpeningElementとして出力する。Falseの場合は面材のprofileに含める。"""

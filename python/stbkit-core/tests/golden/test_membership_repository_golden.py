@@ -26,9 +26,9 @@ def test_membership_repository_with_golden_v2_1_1_frame_1x1x1_rc() -> None:
     repo_m: MembershipRepository = MembershipRepository(
         stb,
         repository=repo,
-        looking_up=True,
-        looking_down=True,
-        concrete_strength=True,
+        has_looking_up=True,
+        has_looking_down=True,
+        has_strength_concrete=True,
     )
     parallel_axes = repo_m.parallel_axes
     assert len(parallel_axes) == 4
@@ -83,7 +83,7 @@ def test_membership_repository_with_golden_v2_1_1_frame_1x1x1_rc() -> None:
                 girder_count += 1
             else:
                 raise ValueError("利用していない部材")
-        for eleent_type, element_id in story_membership.concrete_strength_member_ids:
+        for eleent_type, element_id in story_membership.strength_concrete_member_ids:
             element = repo.get(eleent_type, element_id)
             if eleent_type is StbGirder:
                 assert isinstance(element, StbGirder)

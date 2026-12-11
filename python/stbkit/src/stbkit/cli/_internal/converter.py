@@ -74,6 +74,7 @@ class ConverterArgs:
     input_encoding: str | None
     via: str | None
     looking_up: bool
+    looking_down: bool
     save_intermediate: dict[str, str | None]
     max_size: int
     logger: Logger
@@ -462,19 +463,23 @@ def _pipeline_convert(args: ConverterArgs) -> None:
         )
         observed_data[data.format] = data
 
+    if args.looking_up:
+        ifc_option = convert_option_stb_to_ifc.ConvertOptionStbToIfc(
+            story_mode=convert_option_stb_to_ifc.StoryMode.LOOKING_UP
+        )
+    elif args.looking_down:
+        ifc_option = convert_option_stb_to_ifc.ConvertOptionStbToIfc(
+            story_mode=convert_option_stb_to_ifc.StoryMode.LOOKING_DOWN
+        )
+    else:
+        ifc_option = None
     result: _ExecutionResult[_Data] = execute_conversion(
         input_data,
         output_format,
         route_formats=route_formats,
         reporter=args.reporter,
         assign_guids=False,
-        ifc_option=(
-            convert_option_stb_to_ifc.ConvertOptionStbToIfc(
-                story_mode=convert_option_stb_to_ifc.StoryMode.LOOKING_UP
-            )
-            if args.looking_up
-            else None
-        ),
+        ifc_option=ifc_option,
         on_step_completed=on_step_completed,
     )
     try:
@@ -535,10 +540,16 @@ def register(subparsers: _SubParsersAction[Any]) -> None:
         help="入力ファイルのエンコーディングを指定します。"
         "省略時は自動検出またはutf-8を使用します。",
     )
-    parser.add_argument(
+    story_mode_group = parser.add_mutually_exclusive_group()
+    story_mode_group.add_argument(
         "--looking-up",
         action="store_true",
         help="IFC変換時に部材の階所属を見上げ図相当として変換します。",
+    )
+    story_mode_group.add_argument(
+        "--looking-down",
+        action="store_true",
+        help="IFC変換時に部材の階所属を見下げ図相当として変換します。",
     )
     parser.add_argument(
         "--via",
@@ -590,6 +601,7 @@ def register_upgrade(subparsers: _SubParsersAction[Any]) -> None:
         list_formats=False,
         via=None,
         looking_up=False,
+        looking_down=False,
         save_intermediate=None,
     )
 
@@ -677,6 +689,7 @@ def _run(args: Namespace) -> None:
         input_encoding=args.input_encoding,
         via=args.via,
         looking_up=bool(args.looking_up),
+        looking_down=bool(args.looking_down),
         save_intermediate=_get_save_intermediate(args.save_intermediate),
         max_size=get_max_size(args),
         logger=logger,

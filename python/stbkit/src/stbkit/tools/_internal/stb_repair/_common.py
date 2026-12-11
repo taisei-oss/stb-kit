@@ -14,18 +14,36 @@ from stbkit.core.repository.repo_common import RepositoryBase
 from stbkit.core.stb_reporting import Reporter
 
 
-@dataclass
-class Defaults:
-    steel_strength: str
+@dataclass(kw_only=True, frozen=True)
+class RepairDefaults:
+    strength_steel: str
+    strength_concrete: str
     default_length: float
-    default_float: float = 0.0
-    default_string: str = "repair"
+    default_float: float
+    default_string: str
+
+
+def get_repair_defaults(
+    *,
+    strength_steel: str = "SS400",
+    strength_concrete: str = "FC18",
+    default_length: float = 0.1,
+    default_float: float = 0.0,
+    default_string: str = "repair",
+) -> RepairDefaults:
+    return RepairDefaults(
+        strength_steel=strength_steel,
+        strength_concrete=strength_concrete,
+        default_length=default_length,
+        default_float=default_float,
+        default_string=default_string,
+    )
 
 
 @dataclass
 class RepairContext:
     stb: StBridgeRoot
-    defaults: Defaults
+    defaults: RepairDefaults
     reporter: Reporter
     unknown_section_id: int | None = None
     _repo: RepositoryBase | None = None

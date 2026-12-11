@@ -38,7 +38,7 @@ def _repair_stb_joint_beam_shape_h(stb: StBridge, *, context: RepairContext) -> 
             joint.stb_joint_shape_h_or_none is not None
             and joint.stb_joint_shape_h.strength_plate_or_none is None
         ):
-            joint.stb_joint_shape_h.strength_plate = context.defaults.steel_strength
+            joint.stb_joint_shape_h.strength_plate = context.defaults.strength_steel
             context.reporter.warning(
                 "StbJointShapeHのstrength_plateがNoneなので、デフォルト値を設定しました",
                 code=Code.REPAIR_LOG,

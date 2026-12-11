@@ -4,6 +4,7 @@
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
+import copy
 from contextlib import ExitStack
 from importlib import import_module
 from typing import Any, Final
@@ -13,7 +14,15 @@ import pytest
 import stbkit.core._internal.constants
 import stbkit.core.stb_io._internal.serializer
 from freezegun import freeze_time
-from stbkit.core.stb_reporting import Code, Phase, get_reporter
+from stbkit.core.data_model.common import StBridgeRoot
+from stbkit.core.stb_io._internal.xml_io import load
+from stbkit.core.stb_reporting import (
+    Code,
+    CollectingReporter,
+    Phase,
+    Severity,
+    get_reporter,
+)
 from stbkit.testutils.fixture_repository import (
     ConversionNodeSpec,
     FixtureFormat,
@@ -28,6 +37,8 @@ from stbkit.testutils.golden_runner import (
     run_schema_check_spec,
 )
 from stbkit.testutils.patches import IncrementalUUID
+from stbkit.tools._internal.stb_repair._common import get_repair_defaults
+from stbkit.tools._internal.stb_repair._stb_repair import repair_stb
 from stbkit.tools.converters._internal.pipeline.data import _DataFormat
 
 PATCHES: Final[tuple[tuple[Any, str, str], ...]] = (
@@ -127,3 +138,20 @@ def test_ifc_validate(
     for issue in logger.statements:
         reporter.error(str(issue), code=Code.SCHEMA_ERROR, phase=Phase.VALIDATE)
         raise RuntimeError("IFCがスキーマ違反です")
+
+
+def test_stb_repair(spec: RoundTripSpec) -> None:
+    """修復のテスト
+
+    修復でエラーが発生しないことをチェックする。
+    仕様違反のないSTBデータは修復後も変更されないことをチェックする。
+    """
+    if spec.format.to_data_format_set().format != _DataFormat.STB:
+        raise NotImplementedError("修復テストはST-Bridge形式のみ行います。")
+    reporter: CollectingReporter = CollectingReporter()
+    stb: StBridgeRoot = load(spec.source_path, reporter=reporter)
+    original_stb: StBridgeRoot = copy.deepcopy(stb)
+    is_valid: bool = reporter.is_valid(min_level=Severity.INFO)
+    repair_stb(stb, reporter=reporter, defaults=get_repair_defaults())
+    if is_valid:
+        assert stb == original_stb

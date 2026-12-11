@@ -46,24 +46,22 @@ def _repair_stb_sec_beam_rc(
     element: StBridgeElement, /, *, context: RepairContext
 ) -> None:
     if element._xml_name() == "StbSecBeam_RC":
-        if (
-            isinstance(element, _StbSecBeamRcLikeV20)
-            and element.stb_sec_bar_arrangement_beam_rc_or_none is not None
-        ):
-            tmp_reporter: CollectingReporter = CollectingReporter()
-            if not FieldValidator.validate_element(
-                element.stb_sec_bar_arrangement_beam_rc_or_none,
-                tmp_reporter,
-                _report_invalid_values=False,
-            ):
-                context.reporter.error(
-                    "梁配筋情報に不正値が含まれていたため、配筋情報を削除しました"
-                    f"{tmp_reporter.report.to_text().replace('\n', '')}",
-                    code=Code.REPAIR_LOG,
-                    phase=Phase.REPAIR,
-                    stb_element=element.stb_sec_bar_arrangement_beam_rc_or_none,
-                )
-                element.stb_sec_bar_arrangement_beam_rc_or_none = None
+        if isinstance(element, _StbSecBeamRcLikeV20):
+            if element.stb_sec_bar_arrangement_beam_rc_or_none is not None:
+                tmp_reporter: CollectingReporter = CollectingReporter()
+                if not FieldValidator.validate_element(
+                    element.stb_sec_bar_arrangement_beam_rc_or_none,
+                    tmp_reporter,
+                    _report_invalid_values=False,
+                ):
+                    context.reporter.error(
+                        "梁配筋情報に不正値が含まれていたため、配筋情報を削除しました"
+                        f"{tmp_reporter.report.to_text().replace('\n', '')}",
+                        code=Code.REPAIR_LOG,
+                        phase=Phase.REPAIR,
+                        stb_element=element.stb_sec_bar_arrangement_beam_rc_or_none,
+                    )
+                    element.stb_sec_bar_arrangement_beam_rc_or_none = None
         elif isinstance(element, _StbSecBeamRcLike) and isinstance(
             element.stb_sec_bar_arrangement_beam_rc, list
         ):

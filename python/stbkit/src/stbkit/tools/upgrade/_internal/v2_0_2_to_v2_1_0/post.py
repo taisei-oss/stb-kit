@@ -9,9 +9,13 @@ from stbkit.core.data_model.common import StBridgeElement
 from stbkit.core.repository import RepositoryV2_0_2
 from stbkit.core.stb_reporting import Code, Phase, Reporter
 
-from .hook_funcs.post_girder import post_girder
+from .hook_funcs.post_girder import post_beam, post_girder
 from .hook_funcs.post_open import post_open
-from .hook_funcs.post_sec_beam_rc import post_sec_beam_rc, post_sec_beam_src_rc
+from .hook_funcs.post_sec_beam_rc import (
+    post_sec_beam_concrete_haunch_drop,
+    post_sec_beam_rc,
+    post_sec_beam_src_rc,
+)
 from .hook_funcs.post_sec_beam_s import post_sec_beam_s, post_sec_beam_src_s
 
 
@@ -30,6 +34,8 @@ def post_conversion(
     repo_v202: RepositoryV2_0_2 = RepositoryV2_0_2(before)
     # Girder
     post_girder(before, after, repo_v202=repo_v202, reporter=reporter)
+    # Beam
+    post_beam(before, after, repo_v202=repo_v202, reporter=reporter)
     # StbSecBeam_S
     post_sec_beam_s(before, after, reporter=reporter)
     # StbSecBeam_RC
@@ -38,5 +44,8 @@ def post_conversion(
     # S断面処理時に断面をコピーする場合があるため、RC断面処理の後に実行する
     post_sec_beam_src_rc(before, after, reporter=reporter)
     post_sec_beam_src_s(before, after, reporter=reporter)
+    # コンクリートのドロップハンチ
+    # S断面処理時に断面をコピーする場合があるため、S断面処理後に実行する
+    post_sec_beam_concrete_haunch_drop(before, after, reporter=reporter)
     # open
     post_open(before, after)

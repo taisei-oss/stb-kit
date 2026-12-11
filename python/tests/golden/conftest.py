@@ -107,3 +107,14 @@ def pytest_generate_tests(metafunc: pytest.Metafunc) -> None:
             spec_roundtrips,
             ids=lambda s: f"{s.case_id}:{s.format.value}:{s.source_path.name}",
         )
+    elif metafunc.function.__name__ == "test_stb_repair":
+        spec_roundtrips = (
+            repo.iter_roundtrip_specs(fmt=FixtureFormat.STB_V2_1_1)
+            + repo.iter_roundtrip_specs(fmt=FixtureFormat.STB_V2_1_0)
+            + repo.iter_roundtrip_specs(fmt=FixtureFormat.STB_V2_0_2)
+        )
+        metafunc.parametrize(
+            "spec",
+            spec_roundtrips,
+            ids=lambda s: f"{s.case_id}:{s.format.value}:{s.source_path.name}",
+        )

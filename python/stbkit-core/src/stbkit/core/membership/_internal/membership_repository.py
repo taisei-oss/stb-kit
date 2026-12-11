@@ -173,7 +173,7 @@ class _StoryMembership:
     member_ids: set[tuple[type[StBridgeElement], int]]
     looking_up_member_ids: set[tuple[type[StBridgeElement], int]]
     looking_down_member_ids: set[tuple[type[StBridgeElement], int]]
-    concrete_strength_member_ids: set[tuple[type[StBridgeElement], int]]
+    strength_concrete_member_ids: set[tuple[type[StBridgeElement], int]]
 
 
 class MembershipRepository:
@@ -183,14 +183,14 @@ class MembershipRepository:
         *,
         reporter: Reporter | None = None,
         repository: RepositoryBase | None = None,
-        looking_up: bool = False,
-        looking_down: bool = False,
-        concrete_strength: bool = False,
+        has_looking_up: bool = False,
+        has_looking_down: bool = False,
+        has_strength_concrete: bool = False,
     ):
         self.reporter = reporter or get_reporter()
-        self.looking_up = looking_up
-        self.looking_down = looking_down
-        self.concrete_strength = concrete_strength
+        self.has_looking_up = has_looking_up
+        self.has_looking_down = has_looking_down
+        self.has_strength_concrete = has_strength_concrete
         if not isinstance(stb, _StBridgeLike):
             raise DeveloperError("対応していないStBridgeです")
         self._stb = stb
@@ -378,7 +378,7 @@ class MembershipRepository:
                 member_ids=set(),
                 looking_up_member_ids=set(),
                 looking_down_member_ids=set(),
-                concrete_strength_member_ids=set(),
+                strength_concrete_member_ids=set(),
             )
             self.stories[stb_story.id] = membership
 
@@ -387,7 +387,7 @@ class MembershipRepository:
 
         階所属のルールは現状では下記のようにしている
         - member_ids: 全ての節点がその会に含まれている部材
-        - concrete_strength_member_ids: ST-Bridge_XML使用説明書(v.2.1.1) p.4-22
+        - strength_concrete_member_ids: ST-Bridge_XML使用説明書(v.2.1.1) p.4-22
             に基づき、所属判定した部材。コンクリート強度の確認に用いる
         - looking_up_member_ids: 見上げ図相当の部材
             一番上の節点が所属している部部材、または、
@@ -414,7 +414,7 @@ class MembershipRepository:
                 phase=Phase.LOAD,
             )
             return
-        if self.looking_up or self.looking_down:
+        if self.has_looking_up or self.has_looking_down:
             try:
                 story_list = sorted(
                     self._stb.stb_model.stb_stories.stb_story, key=lambda s: s.height
@@ -461,15 +461,15 @@ class MembershipRepository:
                         if membership:
                             item = (type(member), member.id)
                             membership.member_ids.add(item)
-                            if self.looking_up:
+                            if self.has_looking_up:
                                 membership.looking_up_member_ids.add(item)
-                            if self.looking_down:
+                            if self.has_looking_down:
                                 membership.looking_down_member_ids.add(item)
-                            if self.concrete_strength:
-                                membership.concrete_strength_member_ids.add(item)
+                            if self.has_strength_concrete:
+                                membership.strength_concrete_member_ids.add(item)
                             member_id_to_story_id[(type(member), member.id)] = story_id
                     else:
-                        if self.concrete_strength:
+                        if self.has_strength_concrete:
                             # ST-Bridge_XML使用説明書(v.2.1.1) p.4-22を参考にした
                             # コンクリート強度を参照する階の設定
                             if isinstance(
@@ -519,11 +519,16 @@ class MembershipRepository:
                             ) and member._xml_name() in (
                                 "StbFooting",
                                 "StbFoundationColumn",
+                                # 杭は参照階定義がないが、節点が1つであるため含める
+                                "StbPile",
                             ):
                                 story_id = (
                                     self._node_id_to_story_id.get(member.id_node)
                                     or _UNKNOWN_STORY_ID
                                 )
+                            elif member._xml_name() == "StbBrace":
+                                # ブレースは参照階定義がないため、参照階を決めない。
+                                story_id = _UNKNOWN_STORY_ID
                             else:
                                 self.reporter.error(
                                     "想定しない要素タイプです",
@@ -537,10 +542,10 @@ class MembershipRepository:
                             membership = self.stories.get(story_id)
                             if membership:
                                 item = (type(member), member.id)
-                                membership.concrete_strength_member_ids.add(item)
+                                membership.strength_concrete_member_ids.add(item)
                                 member_id_to_story_id[item] = story_id
 
-                        if self.looking_up or self.looking_down:
+                        if self.has_looking_up or self.has_looking_down:
                             # 見上げ,見下げ処理
                             it = iter(node_ids)
                             bottom_node = self._repository.get(NodeClass, next(it))
@@ -561,7 +566,7 @@ class MembershipRepository:
                                     top_node = tmp_node
                             bottom_story: _StbStoryLike | None = None
                             top_story: _StbStoryLike | None = None
-                            if self.looking_up:
+                            if self.has_looking_up:
                                 for story in story_list:
                                     story_membership = self.stories.get(story.id)
                                     if story_membership is None:
@@ -580,7 +585,7 @@ class MembershipRepository:
                                         ):
                                             top_story = story
                                             break
-                            if self.looking_down:
+                            if self.has_looking_down:
                                 for story in story_list_reverse:
                                     story_membership = self.stories.get(story.id)
                                     if story_membership is None:
@@ -684,8 +689,9 @@ class MembershipRepository:
                 )
                 continue
 
-    def refresh(self) -> None:
-        self._repository.refresh()
+    def refresh(self, with_repository: bool = True) -> None:
+        if with_repository:
+            self._repository.refresh()
         self.parallel_axes.clear()
         self.stories.clear()
         self._node_id_to_story_id.clear()

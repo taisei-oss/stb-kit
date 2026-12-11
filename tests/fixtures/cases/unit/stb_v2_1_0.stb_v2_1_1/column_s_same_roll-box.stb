@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ST_BRIDGE xmlns:xs="http://www.w3.org/2001/XMLSchema" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns="https://www.building-smart.or.jp/dl" version="2.1.1">
+ <StbCommon project_name="column_s_same_roll-box" app_name="stbkit-core" app_version="0.0.0"/>
+ <StbModel>
+  <StbNodes>
+   <StbNode id="1" X="0.0" Y="0.0" Z="0.0" kind="OTHER"/>
+   <StbNode id="2" X="0.0" Y="0.0" Z="5000.0" kind="OTHER"/>
+  </StbNodes>
+  <StbMembers>
+   <StbColumns>
+    <StbColumn id="1" name="box" id_node_bottom="1" id_node_top="2" id_section="1" kind_structure="S"/>
+   </StbColumns>
+  </StbMembers>
+  <StbSections>
+   <StbSecColumn_S id="1" name="box">
+    <StbSecSteelFigureColumn_S>
+     <StbSecSteelColumn_S_Same shape="□-200x200x9" strength_main="BCR295"/>
+    </StbSecSteelFigureColumn_S>
+   </StbSecColumn_S>
+   <StbSecSteel>
+    <StbSecRoll-BOX name="□-200x200x9" type="BCR" A="200.0" B="200.0" t="9.0" r="22.5"/>
+   </StbSecSteel>
+  </StbSections>
+ </StbModel>
+</ST_BRIDGE>

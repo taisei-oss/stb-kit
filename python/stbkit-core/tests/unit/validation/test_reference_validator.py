@@ -102,6 +102,7 @@ def test_schema_validator_missing_reference() -> None:
             project_name="test_schema_validator",
             app_name="stbkit-core",
             app_version="0.0.0",
+            strength_concrete="FC24",
         ),
         stb_model=StbModel(
             stb_nodes=StbNodes(

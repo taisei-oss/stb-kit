@@ -12,7 +12,10 @@ from stbkit.testutils.constants import (
     V2_1_MODELS,
 )
 
-from stbkit.tools._internal.stb_repair._common import Defaults, RepairContext
+from stbkit.tools._internal.stb_repair._common import (
+    RepairContext,
+    get_repair_defaults,
+)
 from stbkit.tools._internal.stb_repair._repair_bar_arrangement import (
     _repair_stb_sec_beam_rc,
     _StbSecBeamRcLike,
@@ -24,7 +27,7 @@ def _context(stb: StBridgeRoot) -> RepairContext:
     return RepairContext(
         reporter=NullReporter(),
         stb=stb,
-        defaults=Defaults(steel_strength="SS400", default_length=0.1),
+        defaults=get_repair_defaults(),
     )
 
 

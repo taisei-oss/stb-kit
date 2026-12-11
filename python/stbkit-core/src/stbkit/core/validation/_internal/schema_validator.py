@@ -21,6 +21,7 @@ from ...stb_exceptions import ReferenceElementNotFoundError, SchemaError
 from ...stb_reporting import Code, Phase, Reporter
 from .common import BaseValidator, CompositeValidator, ValidationContext
 from .validators.axes_validator import ParallelAxisValidator
+from .validators.strength_concrete_validator import StrengthConcreteValidator
 
 
 def _uses_xsd(*, xsd_path: Path | None, require_xsd: bool) -> bool:
@@ -544,4 +545,5 @@ class SchemaValidator(CompositeValidator):
         validators.append(EmptyValueValidator())
         validators.append(ReferenceValidator())
         validators.append(ParallelAxisValidator())
+        validators.append(StrengthConcreteValidator())
         super().__init__(validators)

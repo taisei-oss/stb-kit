@@ -39,6 +39,8 @@ class DataType(Enum):
     STR = "str"
     STR_ENUM = "StrEnum"
     UUID = "UUID"
+    LIST_FLOAT = "list[float]"
+    """floatのリスト(ST-Bridgeの現在のバージョンでは使用しない)"""
 
     def to_type(
         self,
@@ -60,6 +62,7 @@ class DataType(Enum):
         | str
         | StrEnum
         | uuid.UUID
+        | list[float]
     ]:
         match self:
             case DataType.ANGLE:
@@ -96,3 +99,5 @@ class DataType(Enum):
                 return StrEnum
             case DataType.UUID:
                 return uuid.UUID
+            case DataType.LIST_FLOAT:
+                return list[float]

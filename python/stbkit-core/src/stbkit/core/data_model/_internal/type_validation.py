@@ -7,6 +7,7 @@
 from __future__ import annotations
 
 import math
+import re
 from collections.abc import Callable, Sequence
 from enum import Enum
 from typing import TYPE_CHECKING, Any, Final
@@ -101,6 +102,20 @@ def validate_float(
     if not isinstance(value, float):
         raise TypeMismatchError(
             expected_type=float,
+            actual_type=type(value),
+            element=element,
+            attr_name=attr_name,
+        )
+
+
+def validate_list_float(
+    value: Any, *, element: StBridgeElement | None = None, attr_name: str | None = None
+) -> None:
+    if not isinstance(value, list) or not all(
+        isinstance(item, float) for item in value
+    ):
+        raise TypeMismatchError(
+            expected_type="list[float]",
             actual_type=type(value),
             element=element,
             attr_name=attr_name,
@@ -284,6 +299,28 @@ def validate_str(
         raise TypeMismatchError(
             expected_type=str,
             actual_type=type(value),
+            element=element,
+            attr_name=attr_name,
+        )
+
+
+# コンクリート強度の書式
+# 根拠: 仕様書 v2.1 2.4節
+STRENGTH_CONCRETE_ATTR_NAME: Final = "strength_concrete"
+_STRENGTH_CONCRETE_PATTERN: Final = re.compile(r"(FC|LC)[0-9]+(\.[0-9]+)?")
+_STRENGTH_CONCRETE_NUMBER_PATTERN: Final = re.compile(r"[0-9]+(\.[0-9]+)?")
+_STRENGTH_CONCRETE_MESSAGE: Final = (
+    "コンクリート強度はFC○○(軽量コンクリートはLC○○)と記載する必要があります"
+)
+
+
+def validate_concrete_strength(
+    value: Any, *, element: StBridgeElement | None = None, attr_name: str | None = None
+) -> None:
+    validate_str(value, element=element, attr_name=attr_name)
+    if not _STRENGTH_CONCRETE_PATTERN.fullmatch(value):
+        raise SchemaError(
+            f"{_STRENGTH_CONCRETE_MESSAGE}: {value}",
             element=element,
             attr_name=attr_name,
         )
@@ -564,6 +601,23 @@ def str_to_str(
     return value
 
 
+def str_to_strength_concrete(
+    value: str, *, element: StBridgeElement | None = None, attr_name: str | None = None
+) -> tuple[str | None, str | None]:
+    value = str_to_str(value, element=element, attr_name=attr_name)
+    if _STRENGTH_CONCRETE_PATTERN.fullmatch(value):
+        return value, None
+    message: str = f"{_STRENGTH_CONCRETE_MESSAGE}{VALID_IN_XSD_TAG}"
+    formatted_value: str = "".join(value.split()).upper()
+    # Fc等の表記は補正して読み込む
+    if _STRENGTH_CONCRETE_PATTERN.fullmatch(formatted_value):
+        return formatted_value, message
+    # 数値のみだった場合はFCをつける
+    if _STRENGTH_CONCRETE_NUMBER_PATTERN.fullmatch(formatted_value):
+        return f"FC{formatted_value}", message
+    return None, message
+
+
 def str_to_uuid(
     value: str, *, element: StBridgeElement | None = None, attr_name: str | None = None
 ) -> tuple[UUID, str | None]:
@@ -604,6 +658,15 @@ def str_to_typed_value(
             return str_to_bool(value, element=element, attr_name=attr_name)
         case DataType.FLOAT:
             return str_to_float(value, element=element, attr_name=attr_name)
+        case DataType.LIST_FLOAT:
+            try:
+                return [float(item) for item in value.split()], None
+            except ValueError:
+                raise SchemaError(
+                    f"list[float]に変換できない値です: {value}",
+                    element=element,
+                    attr_name=attr_name,
+                ) from None
         case DataType.INT:
             return str_to_int(value, element=element, attr_name=attr_name), None
         case DataType.LENGTH:
@@ -633,6 +696,10 @@ def str_to_typed_value(
         case DataType.RATIO:
             return str_to_ratio(value, element=element, attr_name=attr_name)
         case DataType.STR:
+            if attr_name == STRENGTH_CONCRETE_ATTR_NAME:
+                return str_to_strength_concrete(
+                    value, element=element, attr_name=attr_name
+                )
             return str_to_str(value, element=element, attr_name=attr_name), None
         case DataType.UUID:
             return str_to_uuid(value, element=element, attr_name=attr_name)
@@ -655,7 +722,10 @@ def any_to_typed_value(
         tuple[Any, str | None]: 変換後の値。
             元の文字列に問題がある場合はエラーメッセージを付ける。
     """
-    if data_type == DataType.MONOLIST:
+    if data_type == DataType.LIST_FLOAT:
+        validate_list_float(value, element=element, attr_name=attr_name)
+        return value, None
+    elif data_type == DataType.MONOLIST:
         validate_monolist(value, element=element, attr_name=attr_name)
         return value, None
     elif data_type == DataType.MONOLIST_LENGTH:
@@ -680,6 +750,14 @@ def any_to_typed_value(
         if isinstance(value, enum_type):
             return value, None
         return enum_type(value), None
+    # コンクリート強度はstrであるため、str_to_typed_valueまでいかないため、
+    # ここで分岐させる
+    elif (
+        data_type == DataType.STR
+        and attr_name == STRENGTH_CONCRETE_ATTR_NAME
+        and isinstance(value, str)
+    ):
+        return str_to_strength_concrete(value, element=element, attr_name=attr_name)
     elif isinstance(value, data_type.to_type()):
         return value, None
     elif isinstance(value, str):
@@ -708,6 +786,11 @@ def make_attribute_setter(
             validate_bool(value, element=self, attr_name=key)
         self._set_attribute_for_setter(key, value)
 
+    def setter_concrete_strength(self: StBridgeElement, value: Any) -> None:
+        if value is not None:
+            validate_concrete_strength(value, element=self, attr_name=key)
+        self._set_attribute_for_setter(key, value)
+
     def setter_enum(self: StBridgeElement, value: Any) -> None:
         if value is not None:
             validate_enum(value, element=self, attr_name=key)
@@ -723,6 +806,11 @@ def make_attribute_setter(
     def setter_float(self: StBridgeElement, value: Any) -> None:
         if value is not None:
             validate_float(value, element=self, attr_name=key)
+        self._set_attribute_for_setter(key, value)
+
+    def setter_list_float(self: StBridgeElement, value: Any) -> None:
+        if value is not None:
+            validate_list_float(value, element=self, attr_name=key)
         self._set_attribute_for_setter(key, value)
 
     def setter_int(self: StBridgeElement, value: Any) -> None:
@@ -794,6 +882,8 @@ def make_attribute_setter(
             return setter_bool
         case DataType.FLOAT:
             return setter_float
+        case DataType.LIST_FLOAT:
+            return setter_list_float
         case DataType.INT:
             return setter_int
         case DataType.LENGTH:
@@ -815,6 +905,8 @@ def make_attribute_setter(
         case DataType.RATIO:
             return setter_ratio
         case DataType.STR:
+            if key == STRENGTH_CONCRETE_ATTR_NAME:
+                return setter_concrete_strength
             return setter_str
         case DataType.UUID:
             return setter_uuid
