@@ -1,1 +1,2 @@
+ERROR schema_error validate /ST_BRIDGE xsd:attribute 'version' has a fixed value '2.1.0'
 ERROR schema_error validate /ST_BRIDGE/StbCommon xsd:'err_attr' attribute not allowed for element

@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<ST_BRIDGE xmlns:xs="http://www.w3.org/2001/XMLSchema" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns="https://www.building-smart.or.jp/dl" version="2.1.0">
+<ST_BRIDGE xmlns:xs="http://www.w3.org/2001/XMLSchema" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns="https://www.building-smart.or.jp/dl" version="2.1.1">
  <StbCommon project_name="error_attribute_v210" app_name="stbkit-core" app_version="0.0.0" err_attr="error"/>
  <StbModel>
   <StbNodes>
