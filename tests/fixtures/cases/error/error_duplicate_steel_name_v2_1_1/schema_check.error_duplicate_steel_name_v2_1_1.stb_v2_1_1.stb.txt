@@ -1,0 +1,2 @@
+ERROR schema_error validate /ST_BRIDGE xsd:attribute 'version' has a fixed value '2.1.0'
+WARNING schema_error validate /ST_BRIDGE/StbModel/StbSections/StbSecSteel/StbSecBuild-H[1]/@name キー属性[name]の値[H-900x300x16x28]が重複しています (value: H-900x300x16x28 expected: H-900x300x16x28)

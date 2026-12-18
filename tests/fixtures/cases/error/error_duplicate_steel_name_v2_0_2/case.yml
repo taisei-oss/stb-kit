@@ -1,0 +1,15 @@
+# Copyright 2026 TAISEI CORPORATION
+# SPDX-License-Identifier: MPL-2.0
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
+id: error_duplicate_steel_name_v2_0_2
+description: 鋼材名に重複があるエラーケース（v2.0.2）
+
+input:
+  format: stb_v2_0_2
+  enable-repair: true
+  # 鋼材名の重複は設計判断を要するため修復できない。
+  expect-error: SchemaError
+

@@ -1,0 +1,1 @@
+WARNING schema_error validate /ST_BRIDGE/StbModel/StbSections/StbSecSteel/StbSecBuild-H[1]/@name キー属性[name]の値[H-900x300x16x28]が重複しています (value: H-900x300x16x28 expected: H-900x300x16x28)

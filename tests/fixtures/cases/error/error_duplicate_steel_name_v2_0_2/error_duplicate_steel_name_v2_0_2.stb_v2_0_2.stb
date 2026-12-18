@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ST_BRIDGE xmlns:xs="http://www.w3.org/2001/XMLSchema" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns="https://www.building-smart.or.jp/dl" version="2.0.2">
+ <StbCommon project_name="error_duplicate_steel_name" app_name="stbkit-test" app_version="0.0.0"/>
+ <StbModel>
+  <StbSections>
+   <StbSecSteel>
+    <StbSecRoll-H name="H-900x300x16x28" type="H" A="900" B="300" t1="16" t2="28" r="18"/>
+    <StbSecBuild-H name="H-900x300x16x28" A="900" B="300" t1="16" t2="28"/>
+   </StbSecSteel>
+  </StbSections>
+ </StbModel>
+</ST_BRIDGE>

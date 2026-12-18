@@ -1,0 +1,3 @@
+ERROR schema_error validate /ST_BRIDGE xsd:attribute 'version' has a fixed value '2.1.0'
+ERROR schema_error validate /ST_BRIDGE/StbModel/StbNodes/StbNode[2] xsd:duplicated value (1,) for XsdKey(name='stb:stbNodes')
+WARNING schema_error validate /ST_BRIDGE/StbModel/StbNodes/StbNode[2]/@id キー属性[id]の値[1]が重複しています (value: 1 expected: 1)

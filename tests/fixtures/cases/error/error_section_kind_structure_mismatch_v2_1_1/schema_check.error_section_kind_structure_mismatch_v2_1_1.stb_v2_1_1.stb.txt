@@ -1,0 +1,2 @@
+ERROR schema_error validate /ST_BRIDGE xsd:attribute 'version' has a fixed value '2.1.0'
+WARNING schema_error validate /ST_BRIDGE/StbModel/StbMembers/StbColumns/StbColumn[1]/@id_section StbColumn.id_sectionの参照先が見つかりません: [StbSecColumnS]の要素は存在しません。 (value: 1)

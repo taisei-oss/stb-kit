@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ST_BRIDGE xmlns:xs="http://www.w3.org/2001/XMLSchema" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns="https://www.building-smart.or.jp/dl" version="2.1.1">
+ <StbCommon project_name="error_reference_not_found_steel_name" app_name="stbkit-test" app_version="0.0.0"/>
+ <StbModel>
+  <StbSections>
+   <StbSecBeam_S id="1" name="error_shape">
+    <StbSecSteelFigureBeam_S>
+     <StbSecSteelBeam_S_Shape order="1">
+      <StbSecSteelBeamStraight shape="H-000x000x00x00" strength_main="SN400"/>
+     </StbSecSteelBeam_S_Shape>
+    </StbSecSteelFigureBeam_S>
+   </StbSecBeam_S>
+   <StbSecSteel>
+    <StbSecRoll-H name="H-700x300x13x24" type="H" A="700" B="300" t1="13" t2="24" r="18"/>
+   </StbSecSteel>
+  </StbSections>
+ </StbModel>
+</ST_BRIDGE>

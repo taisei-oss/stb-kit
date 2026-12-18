@@ -1,0 +1,17 @@
+# Copyright 2026 TAISEI CORPORATION
+# SPDX-License-Identifier: MPL-2.0
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
+id: error_duplicate_id_v2_0_2
+description: id重複があるエラーケース（v2.0.2）
+
+input:
+  format: stb_v2_0_2
+  enable-repair: true
+  # id重複は設計判断を要するため修復できない。
+  expect-error: SchemaError
+  # id重複はxsdとstbkit両方がチェックするので行数がずれる
+  schema-check:
+    line-count-diff: 1

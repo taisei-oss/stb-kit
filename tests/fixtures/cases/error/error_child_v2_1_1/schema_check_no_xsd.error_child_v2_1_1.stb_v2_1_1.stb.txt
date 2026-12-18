@@ -1,0 +1,1 @@
+ERROR schema_error validate /ST_BRIDGE/StbCommon/ErrorChild[1] 要素[StbCommon]に拡張定義されていない拡張子要素[ErrorChild]があります。 (value: ErrorChild)

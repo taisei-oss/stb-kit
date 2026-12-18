@@ -1,0 +1,23 @@
+# Copyright 2026 TAISEI CORPORATION
+# SPDX-License-Identifier: MPL-2.0
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
+id: error_reference_not_found_v2_0_2
+description: 参照先が見つからないエラーケース（v2.0.2）
+
+input:
+  format: stb_v2_0_2
+  # 柱の断面参照が見つからない場合は、構造不明断面（StbSecUndefined）にする修復
+  enable-repair: true
+  compare-options:
+    ignore-application-information: true
+    filter:
+      exclude-elements:
+        - StbSecUndefined
+      element-attribute-filters:
+        StbColumn:
+          exclude-attributes:
+            - id_section
+            - kind_structure

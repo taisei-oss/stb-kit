@@ -1,0 +1,1 @@
+WARNING schema_error validate /ST_BRIDGE/StbModel/StbMembers/StbColumns/StbColumn[1]/@id_section StbColumn.id_sectionの参照先が見つかりません: [StbSecColumnRc].id=999が見つかりません。 (value: 999)

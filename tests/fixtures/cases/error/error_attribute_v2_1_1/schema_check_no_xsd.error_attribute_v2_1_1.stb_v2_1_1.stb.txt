@@ -1,0 +1,1 @@
+ERROR schema_error validate /ST_BRIDGE/StbCommon/@err_attr 要素[StbCommon]に拡張定義されていない拡張属性[err_attr]があります。 (value: error)
