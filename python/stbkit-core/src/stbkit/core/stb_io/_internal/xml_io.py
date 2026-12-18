@@ -23,7 +23,14 @@ from ...stb_exceptions import (
     XmlLimitExceededError,
     XmlLimitKind,
 )
-from ...stb_reporting import Code, CollectingReporter, Phase, Reporter, get_reporter
+from ...stb_reporting import (
+    Code,
+    CollectingReporter,
+    CompositeReporter,
+    Phase,
+    Reporter,
+    get_reporter,
+)
 from ...stb_typing import StbVersion, TextSource
 from ...validation import validate_schema
 from . import loader, serializer, stream_reader
@@ -86,7 +93,7 @@ def dumps(
     schema_reporter: CollectingReporter = CollectingReporter()
     if not validate_schema(
         stb,
-        reporter=schema_reporter,
+        reporter=CompositeReporter([schema_reporter, reporter]),
         xsd_path=None,
         require_xsd=False,
         _report_invalid_values=False,

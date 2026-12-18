@@ -432,11 +432,31 @@ def get_haunch_edge_shape(
     repo_sec_steel: RepositoryV2_1_0,
     shape_out_name: str | None,
     shape_in_name: str | None,
+    *,
+    reporter: Reporter,
+    original_element: StBridgeElement | None = None,
 ) -> stb_v2_1_0.StbSecBuildH | stb_v2_1_0.StbSecBuildBox | None:
     if shape_out_name is None or shape_in_name is None:
         return None
     shape_out = repo_sec_steel.get_steel(shape_out_name)
     shape_in = repo_sec_steel.get_steel(shape_in_name)
+
+    def shape_warning(
+        result: stb_v2_1_0.StbSecBuildH | stb_v2_1_0.StbSecBuildBox,
+    ) -> stb_v2_1_0.StbSecBuildH | stb_v2_1_0.StbSecBuildBox:
+        if isinstance(
+            shape_out, (stb_v2_1_0.StbSecRollH, stb_v2_1_0.StbSecRollBox)
+        ) or isinstance(shape_in, (stb_v2_1_0.StbSecRollH, stb_v2_1_0.StbSecRollBox)):
+            reporter.warning(
+                message=f"鋼材断面[{shape_out_name},{shape_in_name}]のハンチ位置形状を"
+                f"組立断面[{result.name}]として生成したため、圧延断面の形状タイプや"
+                "rの情報が欠落します",
+                code=Code.CONVERT_LOG,
+                phase=Phase.UPGRADE,
+                stb_element=original_element,
+            )
+        return result
+
     if isinstance(
         shape_out, (stb_v2_1_0.StbSecRollH, stb_v2_1_0.StbSecBuildH)
     ) and isinstance(shape_in, (stb_v2_1_0.StbSecRollH, stb_v2_1_0.StbSecBuildH)):
@@ -451,11 +471,11 @@ def get_haunch_edge_shape(
             bh, exclude_fields=["name"]
         )
         if exist_bh is not None:
-            return exist_bh
+            return shape_warning(exist_bh)
         else:
             v210_sec_steel.stb_sec_build_h.append(bh)
             repo_sec_steel.refresh()
-            return bh
+            return shape_warning(bh)
     elif isinstance(shape_out, (stb_v2_1_0.StbSecRollBox)) and isinstance(
         shape_in, (stb_v2_1_0.StbSecRollBox, stb_v2_1_0.StbSecBuildBox)
     ):
@@ -470,11 +490,11 @@ def get_haunch_edge_shape(
             bb, exclude_fields=["name"]
         )
         if exist_bb is not None:
-            return exist_bb
+            return shape_warning(exist_bb)
         else:
             v210_sec_steel.stb_sec_build_box.append(bb)
             repo_sec_steel.refresh()
-            return bb
+            return shape_warning(bb)
     elif isinstance(shape_out, (stb_v2_1_0.StbSecBuildBox)) and isinstance(
         shape_in, (stb_v2_1_0.StbSecRollBox, stb_v2_1_0.StbSecBuildBox)
     ):
@@ -487,11 +507,11 @@ def get_haunch_edge_shape(
         )
         exist_bb = repo_sec_steel.find_equivalent(bb, exclude_fields=["name"])
         if exist_bb is not None:
-            return exist_bb
+            return shape_warning(exist_bb)
         else:
             v210_sec_steel.stb_sec_build_box.append(bb)
             repo_sec_steel.refresh()
-            return bb
+            return shape_warning(bb)
     else:
         return None
 
@@ -739,6 +759,8 @@ def stb_sec_steel_figure_beam_s_five_types_to_v210[
                             repo_sec_steel,
                             five_types_start.shape_or_none,
                             five_types_haunch_s.shape_or_none,
+                            reporter=reporter,
+                            original_element=figure.original_element,
                         )
                         edge_shape_start_name: str | None = (
                             edge_shape_start.name
@@ -901,6 +923,8 @@ def stb_sec_steel_figure_beam_s_five_types_to_v210[
                             repo_sec_steel,
                             five_types_end.shape_or_none,
                             five_types_haunch_e.shape_or_none,
+                            reporter=reporter,
+                            original_element=figure.original_element,
                         )
                         edge_shape_end_name: str | None = (
                             edge_shape_end.name

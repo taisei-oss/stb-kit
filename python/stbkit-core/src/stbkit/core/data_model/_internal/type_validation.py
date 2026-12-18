@@ -286,10 +286,20 @@ def validate_ratio(
         )
     if not (0 < value < 1):
         raise SchemaError(
-            f"ratioが0以上1以下でない値です: {value}",
+            f"ratioが0より大きく1より小さい値ではありません: {value}",
             element=element,
             attr_name=attr_name,
         )
+
+
+_RANGE_VALIDATORS: Final[dict[DataType, Callable[..., None]]] = {
+    DataType.ANGLE: validate_angle,
+    DataType.LENGTH: validate_length,
+    DataType.NON_NEGATIVE_LENGTH: validate_non_negative_length,
+    DataType.POSITIVE_INTEGER: validate_positive_integer,
+    DataType.NON_NEGATIVE_INTEGER: validate_non_negative_integer,
+    DataType.RATIO: validate_ratio,
+}
 
 
 def validate_str(
@@ -412,7 +422,7 @@ def str_to_enum(
     if not issubclass(enum_type, Enum):
         raise TypeError()
     try:
-        return enum_type(value)
+        return enum_type(int(value) if issubclass(enum_type, int) else value)
     except (TypeError, ValueError):
         raise SchemaError(
             f"{enum_type}に変換できない値です: {value}",
@@ -759,6 +769,9 @@ def any_to_typed_value(
     ):
         return str_to_strength_concrete(value, element=element, attr_name=attr_name)
     elif isinstance(value, data_type.to_type()):
+        validator: Callable[..., None] | None = _RANGE_VALIDATORS.get(data_type)
+        if validator is not None:
+            validator(value, element=element, attr_name=attr_name)
         return value, None
     elif isinstance(value, str):
         return str_to_typed_value(

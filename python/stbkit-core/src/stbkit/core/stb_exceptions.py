@@ -218,7 +218,7 @@ class XmlLimitExceededError(StbError):
 class ZeroLengthMemberError(StbError):
     """部材長が0である場合の例外
 
-    始点と終点が同じ節点を指すなど、長さが0で形状を生成できないときに投げます。
+    始点と終点が同じ節点を指すなど、長さが0で必要な処理を行えないときに投げます。
     """
 
 

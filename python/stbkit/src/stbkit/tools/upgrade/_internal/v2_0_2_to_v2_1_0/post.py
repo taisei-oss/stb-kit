@@ -17,6 +17,9 @@ from .hook_funcs.post_sec_beam_rc import (
     post_sec_beam_src_rc,
 )
 from .hook_funcs.post_sec_beam_s import post_sec_beam_s, post_sec_beam_src_s
+from .hook_funcs.post_sec_beam_src_steel_level import (
+    post_sec_beam_src_steel_level,
+)
 
 
 def post_conversion(
@@ -47,5 +50,8 @@ def post_conversion(
     # コンクリートのドロップハンチ
     # S断面処理時に断面をコピーする場合があるため、S断面処理後に実行する
     post_sec_beam_concrete_haunch_drop(before, after, reporter=reporter)
+    # SRC梁の鉄骨のオフセット調整
+    # 断面の切換位置が確定した後に実行する
+    post_sec_beam_src_steel_level(before, after, reporter=reporter)
     # open
     post_open(before, after)

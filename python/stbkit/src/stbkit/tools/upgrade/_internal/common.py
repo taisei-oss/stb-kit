@@ -12,6 +12,7 @@ from stbkit.core._internal.name_converter import (
     xml_element_name_to_key,
     xml_element_name_to_python_class_name,
 )
+from stbkit.core.data_model._internal.stb_types import DataType
 from stbkit.core.data_model.common import (
     StBridgeElement,
     StBridgeRoot,
@@ -231,7 +232,28 @@ def convert_element(
                 )
         else:
             if value is not None:
-                new_element._set_attribute_by_any(new_attr_name, value)
+                source_type: DataType | None = element._field_info(attr_name).data_type
+                target_type: DataType | None = new_element._field_info(
+                    new_attr_name
+                ).data_type
+                if (
+                    source_type == DataType.INT_ENUM
+                    and target_type in (DataType.STR, DataType.STR_ENUM)
+                    and isinstance(value, int)
+                ):
+                    # v2.0.2→v2.1.0で整数列挙型が文字列に変わるものがあるため、
+                    # 変換できる場合は変換する
+                    value = str(int(value))
+                invalid = new_element._set_attribute_by_any(new_attr_name, value)
+                if invalid is not None:
+                    reporter.warning(
+                        message=f"変換先の属性に問題があります: {invalid.reason}",
+                        code=Code.SCHEMA_VERSION_MISMATCH,
+                        phase=Phase.UPGRADE,
+                        stb_element=element,
+                        attr_name=attr_name,
+                        value=value,
+                    )
     _copy_extension(element, new_element)
     if hooks is not None:
         hook: ElementHook | None = hooks.get(old_element_name)

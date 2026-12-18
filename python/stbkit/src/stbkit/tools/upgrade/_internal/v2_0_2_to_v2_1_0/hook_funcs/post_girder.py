@@ -8,8 +8,8 @@ from stbkit.core.data_model import stb_v2_0_2, stb_v2_1_0
 from stbkit.core.data_model._internal.type_validation import validate_length
 from stbkit.core.data_model.common import StBridgeElement
 from stbkit.core.repository import RepositoryV2_0_2
-from stbkit.core.stb_exceptions import NoneAccessError
-from stbkit.core.stb_reporting import Reporter
+from stbkit.core.stb_exceptions import NoneAccessError, ZeroLengthMemberError
+from stbkit.core.stb_reporting import Code, Phase, Reporter
 
 from ....._internal.utils import girder_utils
 from ...common import checked_value
@@ -25,79 +25,78 @@ def _switch_distances(
     Returns:
         (Sの切換位置, RCの切換位置)
     """
-    girder_length_value: girder_utils.GirderLengthValue = girder_utils.girder_length(
-        v202_member, v202
-    )
-    length: float = girder_length_value.length
-    pos_control_point_start: float = girder_length_value.pos_control_point_start
-    pos_control_point_end: float = girder_length_value.pos_control_point_end
     v202_sec: StBridgeElement = repo_v202.deref(v202_member).id_section
-    distances_s: list[float] = []
-    distances_rc: list[float] = []
+    has_steel_haunch: bool = False
+    has_steel_joint: bool = False
+    has_concrete_haunch: bool = False
     match v202_sec:
         case stb_v2_0_2.StbSecBeamRc():
-            figure_rc: stb_v2_0_2.StbSecFigureBeamRc = v202_sec.stb_sec_figure_beam_rc
-            if figure_rc.stb_sec_beam_rc_haunch:
-                if v202_member.haunch_start_or_none is not None:
-                    distances_rc.append(
-                        pos_control_point_start + v202_member.haunch_start
-                    )
-                if v202_member.haunch_end_or_none is not None:
-                    distances_rc.append(pos_control_point_end - v202_member.haunch_end)
-        case stb_v2_0_2.StbSecBeamS():
-            figure_s: stb_v2_0_2.StbSecSteelFigureBeamS = (
-                v202_sec.stb_sec_steel_figure_beam_s
+            has_concrete_haunch = bool(
+                v202_sec.stb_sec_figure_beam_rc.stb_sec_beam_rc_haunch
             )
-            if (
+        case stb_v2_0_2.StbSecBeamS():
+            figure_s = v202_sec.stb_sec_steel_figure_beam_s
+            has_steel_haunch = bool(
                 figure_s.stb_sec_steel_beam_s_haunch
                 or figure_s.stb_sec_steel_beam_s_five_types
-            ):
-                if v202_member.haunch_start_or_none is not None:
-                    distances_s.append(
-                        pos_control_point_start + v202_member.haunch_start
-                    )
-                if v202_member.haunch_end_or_none is not None:
-                    distances_s.append(pos_control_point_end - v202_member.haunch_end)
-            if (
+            )
+
+            has_steel_joint = bool(
                 figure_s.stb_sec_steel_beam_s_joint
                 or figure_s.stb_sec_steel_beam_s_five_types
-            ):
-                if v202_member.joint_start_or_none is not None:
-                    distances_s.append(v202_member.joint_start)
-                if v202_member.joint_end_or_none is not None:
-                    distances_s.append(length - v202_member.joint_end)
+            )
         case stb_v2_0_2.StbSecBeamSrc():
-            figure_s_src: stb_v2_0_2.StbSecSteelFigureBeamSrc | None = (
-                v202_sec.stb_sec_steel_figure_beam_src_or_none
+            figure_s_src = v202_sec.stb_sec_steel_figure_beam_src_or_none
+            if figure_s_src is not None:
+                has_steel_haunch = bool(
+                    figure_s_src.stb_sec_steel_beam_src_haunch
+                    or figure_s_src.stb_sec_steel_beam_src_five_types
+                )
+                has_steel_joint = bool(
+                    figure_s_src.stb_sec_steel_beam_src_joint
+                    or figure_s_src.stb_sec_steel_beam_src_five_types
+                )
+            has_concrete_haunch = bool(
+                v202_sec.stb_sec_figure_beam_src.stb_sec_beam_src_haunch
             )
-            if figure_s_src is not None and (
-                figure_s_src.stb_sec_steel_beam_src_haunch
-                or figure_s_src.stb_sec_steel_beam_src_five_types
-            ):
-                if v202_member.haunch_start_or_none is not None:
-                    distances_s.append(
-                        pos_control_point_start + v202_member.haunch_start
-                    )
-                if v202_member.haunch_end_or_none is not None:
-                    distances_s.append(pos_control_point_end - v202_member.haunch_end)
-            if figure_s_src is not None and (
-                figure_s_src.stb_sec_steel_beam_src_joint
-                or figure_s_src.stb_sec_steel_beam_src_five_types
-            ):
-                if v202_member.joint_start_or_none is not None:
-                    distances_s.append(v202_member.joint_start)
-                if v202_member.joint_end_or_none is not None:
-                    distances_s.append(length - v202_member.joint_end)
-            figure_rc_src: stb_v2_0_2.StbSecFigureBeamSrc = (
-                v202_sec.stb_sec_figure_beam_src
+    distances_s: list[float] = []
+    distances_rc: list[float] = []
+    if not (
+        (has_steel_haunch or has_concrete_haunch)
+        and (
+            v202_member.haunch_start_or_none is not None
+            or v202_member.haunch_end_or_none is not None
+        )
+        or has_steel_joint
+        and (
+            v202_member.joint_start_or_none is not None
+            or v202_member.joint_end_or_none is not None
+        )
+    ):
+        return distances_s, distances_rc
+    girder_length_value = girder_utils.girder_length(v202_member, v202)
+    length_with_offset: float = girder_length_value.length_with_offset
+    offset_start_length: float | None = girder_length_value.offset_start_length
+    offset_end_length: float | None = girder_length_value.offset_end_length
+    if offset_start_length is None or offset_end_length is None:
+        raise ZeroLengthMemberError("梁の基準点間距離が0です")
+    if has_steel_haunch or has_concrete_haunch:
+        haunch_distances: list[float] = []
+        if v202_member.haunch_start_or_none is not None:
+            haunch_distances.append(v202_member.haunch_start)
+        if v202_member.haunch_end_or_none is not None:
+            haunch_distances.append(length_with_offset - v202_member.haunch_end)
+        if has_steel_haunch:
+            distances_s.extend(haunch_distances)
+        if has_concrete_haunch:
+            distances_rc.extend(haunch_distances)
+    if has_steel_joint:
+        if v202_member.joint_start_or_none is not None:
+            distances_s.append(v202_member.joint_start - offset_start_length)
+        if v202_member.joint_end_or_none is not None:
+            distances_s.append(
+                length_with_offset - offset_end_length - v202_member.joint_end
             )
-            if figure_rc_src.stb_sec_beam_src_haunch:
-                if v202_member.haunch_start_or_none is not None:
-                    distances_rc.append(
-                        pos_control_point_start + v202_member.haunch_start
-                    )
-                if v202_member.haunch_end_or_none is not None:
-                    distances_rc.append(pos_control_point_end - v202_member.haunch_end)
     distances_s.sort()
     distances_rc.sort()
     return distances_s, distances_rc
@@ -119,7 +118,16 @@ def post_girder(
         v210.stb_model.stb_members.stb_girders.stb_girder
     )
     for v202_girder, v210_girder in zip(v202_girders, v210_girders, strict=False):
-        distances_s, distances_rc = _switch_distances(v202_girder, v202, repo_v202)
+        try:
+            distances_s, distances_rc = _switch_distances(v202_girder, v202, repo_v202)
+        except ZeroLengthMemberError as e:
+            reporter.error(
+                message=f"{e}。断面切替位置を作成しませんでした",
+                code=Code.CONVERT_LOG,
+                phase=Phase.UPGRADE,
+                stb_element=v210_girder,
+            )
+            continue
         if distances_s and _check_distances(
             distances_s, "StbGirderSteelSwitch", v210_girder, reporter
         ):
@@ -150,7 +158,16 @@ def post_beam(
         return
     v210_beams: list[stb_v2_1_0.StbBeam] = v210.stb_model.stb_members.stb_beams.stb_beam
     for v202_beam, v210_beam in zip(v202_beams, v210_beams, strict=False):
-        distances_s, distances_rc = _switch_distances(v202_beam, v202, repo_v202)
+        try:
+            distances_s, distances_rc = _switch_distances(v202_beam, v202, repo_v202)
+        except ZeroLengthMemberError as e:
+            reporter.error(
+                message=f"{e}。断面切替位置を作成しませんでした",
+                code=Code.CONVERT_LOG,
+                phase=Phase.UPGRADE,
+                stb_element=v210_beam,
+            )
+            continue
         if distances_s and _check_distances(
             distances_s, "StbBeamSteelSwitch", v210_beam, reporter
         ):

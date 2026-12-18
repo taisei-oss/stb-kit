@@ -57,9 +57,13 @@ def girder_offset_end(girder: GirderLike) -> Vector3d:
 @dataclass(slots=True)
 class GirderLengthValue:
     length: float
+    """部材長(節点間)"""
     length_with_offset: float
-    pos_control_point_start: float
-    pos_control_point_end: float
+    """部材長(オフセット込み)"""
+    offset_start_length: float | None
+    """始端オフセットの基準線への投影長（部材のX軸方向が正）。length_with_offset=0の場合はNone。"""
+    offset_end_length: float | None
+    """終端オフセットの基準線への投影長（部材のX軸方向が正）。length_with_offset=0の場合はNone。"""
 
 
 def girder_length(
@@ -75,17 +79,24 @@ def girder_length(
     coord_end: Vector3d = get_node_coordinate(stb, stb_girder.id_node_end)
     offset_start: Vector3d = girder_offset_start(stb_girder)
     offset_end: Vector3d = girder_offset_end(stb_girder)
-    vx: Vector3d = (coord_end - coord_start).normalize()
+    coord_start_with_offset: Vector3d = coord_start + offset_start
+    coord_end_with_offset: Vector3d = coord_end + offset_end
     length: float = coord_start.distance_to(coord_end)
     length_with_offset: float = (coord_start + offset_start).distance_to(
         coord_end + offset_end
     )
-    pos_control_point_start: float = vx.dot(offset_start)
-    pos_control_point_end: float = length - vx.dot(offset_end)
+    offset_start_length: float | None = None
+    offset_end_length: float | None = None
+    if length_with_offset != 0.0:
+        vx_with_offset: Vector3d = (
+            coord_end_with_offset - coord_start_with_offset
+        ).normalize()
+        offset_start_length = vx_with_offset.dot(offset_start)
+        offset_end_length = vx_with_offset.dot(offset_end)
 
     return GirderLengthValue(
         length=length,
         length_with_offset=length_with_offset,
-        pos_control_point_start=pos_control_point_start,
-        pos_control_point_end=pos_control_point_end,
+        offset_start_length=offset_start_length,
+        offset_end_length=offset_end_length,
     )

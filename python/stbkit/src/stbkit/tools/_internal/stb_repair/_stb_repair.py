@@ -33,7 +33,7 @@ from ._common import (
     RepairContext,
     RepairDefaults,
 )
-from ._repair_bar_arrangement import _repair_stb_sec_beam_rc
+from ._repair_bar_arrangement import _repair_stb_sec_beam_rc, repair_stb_sec_slab
 from ._repair_node import _repair_node
 from ._repair_reference import repair_reference
 from ._repair_unknown_section import repair_unknown_section
@@ -192,7 +192,6 @@ def _repair_occurs(element: StBridgeElement, *, context: RepairContext) -> None:
 
 _ELEMENT_HOOKS: tuple[ElementRepairHook, ...] = (
     _repair_node,
-    _repair_stb_sec_beam_rc,
     repair_unknown_section,
     repair_reference,
 )
@@ -259,6 +258,11 @@ def repair_stb(
     context: RepairContext = RepairContext(
         stb=stb, defaults=defaults, reporter=reporter
     )
+    for element in stb.iter_descendants():
+        # 配筋については不正値があった場合、既定値補完などをするより削除したほうが
+        # 適切と思われるため、他の修復処理の前に実施する。
+        _repair_stb_sec_beam_rc(element, context=context)
+        repair_stb_sec_slab(element, context=context)
     _repair_occurs(stb, context=context)
     _repair_required_length(stb, context=context)
     for element in stb.iter_descendants():

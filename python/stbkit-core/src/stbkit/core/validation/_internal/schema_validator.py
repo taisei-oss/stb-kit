@@ -149,7 +149,16 @@ class FieldValidator(BaseValidator):
                             )
                             is_valid = False
                     else:
-                        if field_info.choices and value not in field_info.choices:
+                        choice_value: str = (
+                            str(int(value))
+                            if field_info.data_type == DataType.INT_ENUM
+                            and isinstance(value, int)
+                            else value
+                        )
+                        if (
+                            field_info.choices
+                            and choice_value not in field_info.choices
+                        ):
                             reporter.warning(
                                 message=(
                                     f"属性[{obj._xml_name(field_name)}]の値[{value}]が不正です。"
