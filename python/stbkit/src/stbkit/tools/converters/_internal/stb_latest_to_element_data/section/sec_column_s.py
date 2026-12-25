@@ -37,7 +37,17 @@ def stb_sec_column_s_to_shapes(
     reporter: Reporter,
 ) -> list[ShapePair]:
     result: list[ShapePair] = []
-    figure: StbSecSteelFigureColumnS = sec_c.stb_sec_steel_figure_column_s
+    figure: StbSecSteelFigureColumnS | None = (
+        sec_c.stb_sec_steel_figure_column_s_or_none
+    )
+    if figure is None:
+        reporter.warning(
+            message="鉄骨形状が設定されていません",
+            code=Code.SCHEMA_ERROR,
+            phase=Phase.CONVERT_GEOMETRY,
+            stb_element=sec_c,
+        )
+        return SHAPE_PAIRS_UNKNOWN
     try:
         same: StbSecSteelColumnSSame | None = figure.stb_sec_steel_column_s_same_or_none
         not_sames: list[StbSecSteelColumnSNotSame] = (

@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ST_BRIDGE xmlns:xs="http://www.w3.org/2001/XMLSchema" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns="https://www.building-smart.or.jp/dl" version="2.0.2">
+ <StbCommon project_name="bar_column_rc_circle_same_simple" app_name="stbkit-studio" app_version="0.1.0-beta.9" convert_app_name="stbkit-core-rs" convert_app_version="0.1.0-beta.9" strength_concrete="FC24"/>
+ <StbModel>
+  <StbNodes>
+   <StbNode id="1" X="0" Y="0" Z="0" kind="OTHER"/>
+   <StbNode id="2" X="0" Y="0" Z="5000" kind="OTHER"/>
+  </StbNodes>
+  <StbMembers>
+   <StbColumns>
+    <StbColumn id="1" name="C1" id_node_bottom="1" id_node_top="2" id_section="1" kind_structure="RC"/>
+   </StbColumns>
+  </StbMembers>
+  <StbSections>
+   <StbSecColumn_RC id="1" name="C1">
+    <StbSecFigureColumn_RC>
+     <StbSecColumn_RC_Circle D="800"/>
+    </StbSecFigureColumn_RC>
+    <StbSecBarArrangementColumn_RC>
+     <StbSecBarColumn_RC_CircleSame D_main="D25" D_band="D13" N_main="12" N_band="2" pitch_band="100"/>
+    </StbSecBarArrangementColumn_RC>
+   </StbSecColumn_RC>
+  </StbSections>
+ </StbModel>
+</ST_BRIDGE>

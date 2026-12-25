@@ -72,7 +72,7 @@ def stb_sec_column_cft_to_shapes(
         reporter.warning(
             message="鉄骨形状が設定されていません",
             code=Code.SCHEMA_ERROR,
-            phase=Phase.CONVERT_IFC,
+            phase=Phase.CONVERT_GEOMETRY,
             stb_element=sec_column_cft,
         )
         return SHAPE_PAIRS_UNKNOWN

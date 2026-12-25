@@ -8,6 +8,10 @@ from stbkit.core.data_model import stb_v2_0_2, stb_v2_1_0
 from stbkit.core.data_model.common import StBridgeElement
 from stbkit.core.stb_reporting import Code, Phase, Reporter
 
+from .hook_sec_bar_arrangement_slab import (
+    convert_sec_bar_arrangement_slab_rc_conventional,
+)
+
 
 def convert_sec_figure_slab_rc(
     v202: stb_v2_0_2.StbSecFigureSlabRc, *, reporter: Reporter
@@ -100,22 +104,28 @@ def convert_sec_slab_rc(
     *,
     reporter: Reporter,
 ) -> None:
-    if not v202.stb_sec_figure_slab_rc:
+    v210_fig_conventional: stb_v2_1_0.StbSecFigureSlabRcConventional | None = None
+    v210_bar: stb_v2_1_0.StbSecBarArrangementSlabRcConventional | None = None
+    if v202.stb_sec_figure_slab_rc_or_none:
+        v210_fig_conventional = convert_sec_figure_slab_rc(
+            v202.stb_sec_figure_slab_rc, reporter=reporter
+        )
+    if v202.stb_sec_bar_arrangement_slab_rc_or_none is not None:
+        v210_bar = convert_sec_bar_arrangement_slab_rc_conventional(
+            v202.stb_sec_bar_arrangement_slab_rc_or_none, reporter=reporter
+        )
+    if v210_fig_conventional is not None or v210_bar is not None:
+        v210.stb_sec_slab_rc_conventional = stb_v2_1_0.StbSecSlabRcConventional(
+            stb_sec_figure_slab_rc_conventional=v210_fig_conventional,
+            stb_sec_bar_arrangement_slab_rc_conventional=v210_bar,
+        )
+    else:
         reporter.warning(
-            message="必要な子要素がないため変換できません",
+            message="子要素がないため、不完全な変換です",
             code=Code.SCHEMA_ERROR,
             phase=Phase.UPGRADE,
             stb_element=v202,
         )
-        return
-    v210_fig_conventional: stb_v2_1_0.StbSecFigureSlabRcConventional | None = (
-        convert_sec_figure_slab_rc(v202.stb_sec_figure_slab_rc, reporter=reporter)
-    )
-    if v210_fig_conventional is None:
-        return
-    v210.stb_sec_slab_rc_conventional = stb_v2_1_0.StbSecSlabRcConventional(
-        stb_sec_figure_slab_rc_conventional=v210_fig_conventional
-    )
 
 
 def sec_slab_rc(

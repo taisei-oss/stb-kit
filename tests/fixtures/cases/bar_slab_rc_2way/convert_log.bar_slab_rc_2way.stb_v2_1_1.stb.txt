@@ -1,0 +1,1 @@
+WARNING schema_error validate /ST_BRIDGE/StbModel/StbSections/StbSecSlab_RC[1]/StbSecSlab_RC_Conventional/StbSecBarArrangementSlab_RC_Conventional/StbSecBarSlab_RC_Conventional2Way 最大回数は4です (value: 8 expected: <=4)

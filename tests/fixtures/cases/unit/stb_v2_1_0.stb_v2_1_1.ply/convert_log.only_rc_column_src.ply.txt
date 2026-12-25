@@ -1,0 +1,1 @@
+INFO unknown_shape convert_geometry /ST_BRIDGE/StbModel/StbSections/StbSecColumn_SRC[1] SRC断面に鉄骨形状が設定されていません

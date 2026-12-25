@@ -33,7 +33,11 @@ from ._common import (
     RepairContext,
     RepairDefaults,
 )
-from ._repair_bar_arrangement import _repair_stb_sec_beam_rc, repair_stb_sec_slab
+from ._repair_bar_arrangement import (
+    _repair_stb_sec_beam_rc,
+    repair_stb_sec_foundation_rc,
+    repair_stb_sec_slab,
+)
 from ._repair_node import _repair_node
 from ._repair_reference import repair_reference
 from ._repair_unknown_section import repair_unknown_section
@@ -263,6 +267,7 @@ def repair_stb(
         # 適切と思われるため、他の修復処理の前に実施する。
         _repair_stb_sec_beam_rc(element, context=context)
         repair_stb_sec_slab(element, context=context)
+        repair_stb_sec_foundation_rc(element, context=context)
     _repair_occurs(stb, context=context)
     _repair_required_length(stb, context=context)
     for element in stb.iter_descendants():

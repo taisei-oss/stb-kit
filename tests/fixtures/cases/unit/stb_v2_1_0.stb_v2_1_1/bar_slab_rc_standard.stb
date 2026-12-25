@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ST_BRIDGE xmlns:xs="http://www.w3.org/2001/XMLSchema" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns="https://www.building-smart.or.jp/dl" version="2.1.1">
+ <StbCommon project_name="bar_slab_rc_standard" app_name="stbkit-core" app_version="0.0.0" strength_concrete="FC24"/>
+ <StbModel>
+  <StbNodes>
+   <StbNode id="1" X="0.0" Y="0.0" Z="0.0" kind="OTHER"/>
+   <StbNode id="2" X="5000.0" Y="0.0" Z="0.0" kind="OTHER"/>
+   <StbNode id="3" X="5000.0" Y="3000.0" Z="0.0" kind="OTHER"/>
+   <StbNode id="4" X="0.0" Y="3000.0" Z="0.0" kind="OTHER"/>
+  </StbNodes>
+  <StbMembers>
+   <StbSlabs>
+    <StbSlab id="1" name="S1" id_section="1" kind_structure="RC" kind_slab="NORMAL" isFoundation="false">
+     <StbNodeIdOrder>1 2 3 4</StbNodeIdOrder>
+    </StbSlab>
+   </StbSlabs>
+  </StbMembers>
+  <StbSections>
+   <StbSecSlab_RC id="1" name="S1">
+    <StbSecSlab_RC_Conventional>
+     <StbSecFigureSlab_RC_Conventional>
+      <StbSecSlab_RC_ConventionalStraight depth="150.0"/>
+     </StbSecFigureSlab_RC_Conventional>
+     <StbSecBarArrangementSlab_RC_Conventional>
+      <StbSecBarSlab_RC_ConventionalStandard pos="SHORT_TOP_COLUMN" D="D13" pitch="150.0"/>
+      <StbSecBarSlab_RC_ConventionalStandard pos="SHORT_TOP_MID_END" D="D13" pitch="150.0"/>
+      <StbSecBarSlab_RC_ConventionalStandard pos="SHORT_TOP_MID_CENTER" D="D13" pitch="150.0"/>
+      <StbSecBarSlab_RC_ConventionalStandard pos="SHORT_BOTTOM_COLUMN" D="D13" pitch="150.0"/>
+      <StbSecBarSlab_RC_ConventionalStandard pos="SHORT_BOTTOM_MID_END" D="D13" pitch="150.0"/>
+      <StbSecBarSlab_RC_ConventionalStandard pos="SHORT_BOTTOM_MID_CENTER" D="D13" pitch="150.0"/>
+      <StbSecBarSlab_RC_ConventionalStandard pos="LONG_TOP_COLUMN" D="D10" pitch="200.0"/>
+      <StbSecBarSlab_RC_ConventionalStandard pos="LONG_TOP_MID_END" D="D10" pitch="200.0"/>
+      <StbSecBarSlab_RC_ConventionalStandard pos="LONG_TOP_MID_CENTER" D="D10" pitch="200.0"/>
+      <StbSecBarSlab_RC_ConventionalStandard pos="LONG_BOTTOM_COLUMN" D="D10" pitch="200.0"/>
+      <StbSecBarSlab_RC_ConventionalStandard pos="LONG_BOTTOM_MID_END" D="D10" pitch="200.0"/>
+      <StbSecBarSlab_RC_ConventionalStandard pos="LONG_BOTTOM_MID_CENTER" D="D10" pitch="200.0"/>
+     </StbSecBarArrangementSlab_RC_Conventional>
+    </StbSecSlab_RC_Conventional>
+   </StbSecSlab_RC>
+  </StbSections>
+ </StbModel>
+</ST_BRIDGE>

@@ -40,10 +40,15 @@ ignore_field: dict[str, list[str]] = {
     "StbPost": ["condition_bottom", "condition_top"],
     "StbApplyConditionsList": ["stb_column_rc_rebar_position_apply"],
     "StbSecBeam_S": ["stb_sec_steel_figure_beam_s"],
-    "StbSecBeam_RC": ["stb_sec_figure_beam_rc", "stb_sec_bar_arrangement_beam_rc"],
+    "StbSecBeam_RC": [
+        "stb_sec_figure_beam_rc",
+        # hook_sec_bar_arrangement_beamで処理
+        "stb_sec_bar_arrangement_beam_rc",
+    ],
     "StbSecBeam_SRC": [
         "stb_sec_figure_beam_src",
         "stb_sec_steel_figure_beam_src",
+        # hook_sec_bar_arrangement_beamで処理
         "stb_sec_bar_arrangement_beam_src",
     ],
     "StbSecPile_RC": [
@@ -52,7 +57,46 @@ ignore_field: dict[str, list[str]] = {
         "strength_concrete",
     ],
     "StbSecPile_S": ["stb_sec_figure_pile_s"],
-    "StbSecSlab_RC": ["stb_sec_figure_slab_rc"],
+    # hook_sec_pile_productで処理
+    "StbSecPileProduct": ["stb_sec_figure_pile_product"],
+    # hook_sec_slab_rcで処理
+    "StbSecSlab_RC": ["stb_sec_figure_slab_rc", "stb_sec_bar_arrangement_slab_rc"],
+    # hook_sec_bar_foundation_rc_continuousで処理
+    "StbSecBarFoundation_RC_Continuous": ["pos"],
+    # hook_sec_bar_arrangement_columnで処理
+    "StbSecBarArrangementColumn_RC": [
+        "depth_cover_start_x",
+        "depth_cover_end_x",
+        "depth_cover_start_y",
+        "depth_cover_end_y",
+        "interval",
+        "kind_corner",
+        "is_spiral",
+        "center_start_x",
+        "center_end_x",
+        "center_start_y",
+        "center_end_y",
+        "center_interval",
+        "stb_sec_bar_column_rc_rect_same",
+        "stb_sec_bar_column_rc_circle_same",
+    ],
+    # hook_sec_bar_arrangement_columnで処理
+    "StbSecBarArrangementColumn_SRC": [
+        "depth_cover_start_x",
+        "depth_cover_end_x",
+        "depth_cover_start_y",
+        "depth_cover_end_y",
+        "interval",
+        "kind_corner",
+        "is_spiral",
+        "center_start_x",
+        "center_end_x",
+        "center_start_y",
+        "center_end_y",
+        "center_interval",
+        "stb_sec_bar_column_src_rect_same",
+        "stb_sec_bar_column_src_circle_same",
+    ],
 }
 """変換をスキップするフィールド。後処理(post_*)で作り直すものを列挙する。"""
 

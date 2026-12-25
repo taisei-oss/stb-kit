@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ST_BRIDGE xmlns:xs="http://www.w3.org/2001/XMLSchema" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns="https://www.building-smart.or.jp/dl" version="2.0.2">
+ <StbCommon project_name="bar_girder_src_same_1" app_name="stbkit-studio" app_version="0.1.0-beta.9" convert_app_name="stbkit-core-rs" convert_app_version="0.1.0-beta.9" strength_concrete="FC24"/>
+ <StbModel>
+  <StbNodes>
+   <StbNode id="1" X="0" Y="0" Z="0" kind="OTHER"/>
+   <StbNode id="2" X="5000" Y="0" Z="0" kind="OTHER"/>
+  </StbNodes>
+  <StbMembers>
+   <StbGirders>
+    <StbGirder id="1" name="G1" id_node_start="1" id_node_end="2" id_section="1" kind_structure="SRC" isFoundation="false"/>
+   </StbGirders>
+  </StbMembers>
+  <StbSections>
+   <StbSecBeam_SRC id="1" name="G1">
+    <StbSecFigureBeam_SRC>
+     <StbSecBeam_SRC_Straight width="300" depth="700"/>
+    </StbSecFigureBeam_SRC>
+    <StbSecBarArrangementBeam_SRC>
+     <StbSecBarBeam_SRC_Same D_main="D25" D_stirrup="D13" N_main_top_1st="4" N_main_bottom_1st="4" N_stirrup="2" pitch_stirrup="200"/>
+    </StbSecBarArrangementBeam_SRC>
+    <StbSecSteelFigureBeam_SRC>
+     <StbSecSteelBeam_SRC_Straight shape="H-400x200x8x13" strength_main="SN490B"/>
+    </StbSecSteelFigureBeam_SRC>
+   </StbSecBeam_SRC>
+   <StbSecSteel>
+    <StbSecRoll-H name="H-400x200x8x13" type="H" A="400" B="200" t1="8" t2="13" r="13"/>
+   </StbSecSteel>
+  </StbSections>
+ </StbModel>
+</ST_BRIDGE>

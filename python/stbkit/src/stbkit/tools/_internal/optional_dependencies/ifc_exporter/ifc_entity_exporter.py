@@ -355,7 +355,9 @@ class IfcEntityExporter:
         _set_guid(element_assembly, line_element_src)
 
         items: list[entity_instance] = []
-        if line_element_src.steel:
+        if line_element_src.steel and (
+            line_element_src.steel.shapes or line_element_src.steel.lengths
+        ):
             item_steel: entity_instance | None = self.create_entity_element_line(
                 line_element_src.steel
             )

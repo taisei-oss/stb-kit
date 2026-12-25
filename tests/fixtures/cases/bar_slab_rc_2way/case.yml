@@ -1,0 +1,24 @@
+# Copyright 2026 TAISEI CORPORATION
+# SPDX-License-Identifier: MPL-2.0
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
+id: bar_slab_rc_2way
+description: RC在来スラブ断面配筋2方向
+
+input:
+  format: stb_v2_0_2
+  compare-options:
+    ignore-application-information: true
+
+tree:
+  # v2.1.0はoccursの問題で出力できないため直接2.1.1にする
+  # v2.1.0のupgradeログでエラーメッセージは出るが、v2.1.1にアップグレードすることで解消される
+  to: stb_v2_1_1
+  children:
+    - to: ply
+    - to: ifc4
+      children:
+        - to: ply
+    

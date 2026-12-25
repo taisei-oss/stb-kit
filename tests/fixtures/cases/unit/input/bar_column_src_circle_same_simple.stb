@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ST_BRIDGE xmlns:xs="http://www.w3.org/2001/XMLSchema" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns="https://www.building-smart.or.jp/dl" version="2.0.2">
+ <StbCommon project_name="bar_column_src_circle_same_simple" app_name="stbkit-studio" app_version="0.1.0-beta.9" convert_app_name="stbkit-core-rs" convert_app_version="0.1.0-beta.9" strength_concrete="FC24"/>
+ <StbModel>
+  <StbNodes>
+   <StbNode id="1" X="0" Y="0" Z="0" kind="OTHER"/>
+   <StbNode id="2" X="0" Y="0" Z="5000" kind="OTHER"/>
+  </StbNodes>
+  <StbMembers>
+   <StbColumns>
+    <StbColumn id="1" name="C1" id_node_bottom="1" id_node_top="2" id_section="1" kind_structure="SRC"/>
+   </StbColumns>
+  </StbMembers>
+  <StbSections>
+   <StbSecColumn_SRC id="1" name="C1">
+    <StbSecFigureColumn_SRC>
+     <StbSecColumn_SRC_Circle D="800"/>
+    </StbSecFigureColumn_SRC>
+    <StbSecBarArrangementColumn_SRC>
+     <StbSecBarColumn_SRC_CircleSame D_main="D25" D_band="D13" N_main="12" N_band="2" pitch_band="100"/>
+    </StbSecBarArrangementColumn_SRC>
+    <StbSecSteelFigureColumn_SRC>
+     <StbSecSteelColumn_SRC_Same>
+      <StbSecColumn_SRC_SameShapeH direction_type="H" shape="BH-200x200x12x16" strength_main="SN490B"/>
+     </StbSecSteelColumn_SRC_Same>
+    </StbSecSteelFigureColumn_SRC>
+   </StbSecColumn_SRC>
+   <StbSecSteel>
+    <StbSecBuild-H name="BH-200x200x12x16" A="200" B="200" t1="12" t2="16"/>
+   </StbSecSteel>
+  </StbSections>
+ </StbModel>
+</ST_BRIDGE>

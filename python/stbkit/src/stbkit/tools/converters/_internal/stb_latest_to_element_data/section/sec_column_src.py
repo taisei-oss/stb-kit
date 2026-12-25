@@ -87,6 +87,13 @@ def stb_sec_column_src_to_shapes(
     sec_steel_figure_column_src: StbSecSteelFigureColumnSrc | None = (
         sec_column_src.stb_sec_steel_figure_column_src_or_none
     )
+    if include_steel and sec_steel_figure_column_src is None:
+        reporter.info(
+            "SRC断面に鉄骨形状が設定されていません",
+            code=Code.UNKNOWN_SHAPE,
+            phase=Phase.CONVERT_GEOMETRY,
+            stb_element=sec_column_src,
+        )
     if include_steel and sec_steel_figure_column_src:
         sec_steel_column_src_same: StbSecSteelColumnSrcSame | None = (
             sec_steel_figure_column_src.stb_sec_steel_column_src_same_or_none
@@ -180,5 +187,13 @@ def stb_sec_column_src_to_shapes(
                 )
             except StopIteration:
                 shapes_s.append(SHAPE_PAIR_UNDEFINED.with_label("pos=TOP"))
+
+        if not shapes_s:
+            reporter.error(
+                "鉄骨断面の形状が取得できません",
+                code=Code.UNKNOWN_SHAPE,
+                phase=Phase.CONVERT_GEOMETRY,
+                stb_element=sec_steel_figure_column_src,
+            )
 
     return (shapes_rc, shapes_s)

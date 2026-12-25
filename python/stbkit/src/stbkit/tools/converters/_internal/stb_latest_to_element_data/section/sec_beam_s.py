@@ -19,6 +19,7 @@ from stbkit.api.stb_latest import (
 )
 
 from ....._internal.data_model.shape_data import (
+    SHAPE_PAIRS_UNKNOWN,
     Shape,
     ShapePair,
     pos_label,
@@ -36,12 +37,28 @@ def stb_sec_beam_s_to_shapes(
     reporter: Reporter,
 ) -> list[ShapePair]:
     result: list[ShapePair] = []
-    try:
-        figure_b: StbSecSteelFigureBeamS | StbSecSteelFigureBeamSrc = (
-            sec_b_s.stb_sec_steel_figure_beam_s
-            if isinstance(sec_b_s, StbSecBeamS)
-            else sec_b_s.stb_sec_steel_figure_beam_src
+    figure_b: StbSecSteelFigureBeamS | StbSecSteelFigureBeamSrc | None = (
+        sec_b_s.stb_sec_steel_figure_beam_s_or_none
+        if isinstance(sec_b_s, StbSecBeamS)
+        else sec_b_s.stb_sec_steel_figure_beam_src_or_none
+    )
+    if figure_b is None:
+        if isinstance(sec_b_s, StbSecBeamSrc):
+            reporter.info(
+                "SRC断面に鉄骨形状が設定されていません",
+                code=Code.UNKNOWN_SHAPE,
+                phase=Phase.CONVERT_GEOMETRY,
+                stb_element=sec_b_s,
+            )
+            return result
+        reporter.warning(
+            "鉄骨形状が設定されていません",
+            code=Code.SCHEMA_ERROR,
+            phase=Phase.CONVERT_GEOMETRY,
+            stb_element=sec_b_s,
         )
+        return SHAPE_PAIRS_UNKNOWN
+    try:
         for s_s_b_s_shape in (
             figure_b.stb_sec_steel_beam_s_shape
             if isinstance(figure_b, StbSecSteelFigureBeamS)
@@ -100,6 +117,13 @@ def stb_sec_beam_s_to_shapes(
                         shape_end,
                     ).with_label(pos_label("order", s_s_b_s_shape.order_or_none))
                 )
+        if not result:
+            reporter.error(
+                "鉄骨断面の形状が取得できません",
+                code=Code.UNKNOWN_SHAPE,
+                phase=Phase.CONVERT_GEOMETRY,
+                stb_element=figure_b,
+            )
         return result
     except (StbError, RuntimeError, AssertionError, TypeError, ValueError) as e:
         reporter.warning(

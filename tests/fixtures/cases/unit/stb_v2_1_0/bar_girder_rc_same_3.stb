@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ST_BRIDGE xmlns:xs="http://www.w3.org/2001/XMLSchema" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns="https://www.building-smart.or.jp/dl" version="2.1.0">
+ <StbCommon project_name="bar_girder_rc_same_3" app_name="stbkit-core" app_version="0.0.0" strength_concrete="FC24"/>
+ <StbModel>
+  <StbNodes>
+   <StbNode id="1" X="0.0" Y="0.0" Z="0.0" kind="OTHER"/>
+   <StbNode id="2" X="5000.0" Y="0.0" Z="0.0" kind="OTHER"/>
+  </StbNodes>
+  <StbMembers>
+   <StbGirders>
+    <StbGirder id="1" name="G1" id_node_start="1" id_node_end="2" id_section="1" kind_structure="RC" isFoundation="false"/>
+   </StbGirders>
+  </StbMembers>
+  <StbSections>
+   <StbSecBeam_RC id="1" name="G1">
+    <StbSecFigureBeam_RC order="1">
+     <StbSecBeamStraight width="300.0" depth="700.0"/>
+    </StbSecFigureBeam_RC>
+    <StbSecBarArrangementBeam_RC order="1">
+     <StbSecBarBeamSimple D_stirrup="D13" N_stirrup="2" pitch_stirrup="200.0">
+      <StbSecBarBeamSimpleMain pos="TOP" step="1" D="D25" N="4"/>
+      <StbSecBarBeamSimpleMain pos="TOP" step="2" D="D25" N="4"/>
+      <StbSecBarBeamSimpleMain pos="TOP" step="3" D="D25" N="2"/>
+      <StbSecBarBeamSimpleMain pos="BOTTOM" step="1" D="D25" N="4"/>
+      <StbSecBarBeamSimpleMain pos="BOTTOM" step="2" D="D25" N="4"/>
+      <StbSecBarBeamSimpleMain pos="BOTTOM" step="3" D="D25" N="2"/>
+     </StbSecBarBeamSimple>
+    </StbSecBarArrangementBeam_RC>
+   </StbSecBeam_RC>
+  </StbSections>
+ </StbModel>
+</ST_BRIDGE>

@@ -167,7 +167,7 @@ def convert_element(
                 new_attr_name = auto_renamed_attr_name
         value: Any = getattr(element, f"_{attr_name}")
         if not hasattr(new_element, f"_{new_attr_name}"):
-            if value is not None:
+            if value is not None and not (isinstance(value, list) and len(value) == 0):
                 reporter.warning(
                     message=(f"変換後のバージョンに属性[{new_attr_name}]がありません"),
                     code=Code.NOT_IMPLEMENTED,
@@ -223,13 +223,14 @@ def convert_element(
                     if new_child is not None:
                         setattr(new_element, new_attr_name, [new_child])
             else:
-                reporter.warning(
-                    message=("子要素の最大回数が異なります"),
-                    code=Code.SCHEMA_VERSION_MISMATCH,
-                    phase=Phase.UPGRADE,
-                    stb_element=element,
-                    attr_name=attr_name,
-                )
+                if value:
+                    reporter.warning(
+                        message=("子要素の最大回数が異なります"),
+                        code=Code.SCHEMA_VERSION_MISMATCH,
+                        phase=Phase.UPGRADE,
+                        stb_element=element,
+                        attr_name=attr_name,
+                    )
         else:
             if value is not None:
                 source_type: DataType | None = element._field_info(attr_name).data_type

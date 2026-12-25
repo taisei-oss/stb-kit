@@ -118,3 +118,28 @@ def repair_stb_sec_slab(element: StBridgeElement, /, *, context: RepairContext) 
             stb_element=arrangement,
         )
         element._set_attribute_for_setter(attr_name, None)
+
+
+def repair_stb_sec_foundation_rc(
+    element: StBridgeElement, /, *, context: RepairContext
+) -> None:
+    if element._xml_name() != "StbSecFoundation_RC":
+        return
+    attr_name: str = "stb_sec_bar_arrangement_foundation_rc"
+    arrangement = element._get_attribute(attr_name)
+    if arrangement is None:
+        return
+    if not isinstance(arrangement, StBridgeElement):
+        raise TypeError(f"{element._xml_name()}の[{attr_name}]が要素ではありません")
+    tmp_reporter: CollectingReporter = CollectingReporter()
+    if not FieldValidator.validate_element(
+        arrangement, tmp_reporter, _report_invalid_values=False
+    ):
+        context.reporter.error(
+            "基礎配筋情報に不正値が含まれていたため、基礎断面の配筋情報を削除しました"
+            f"{tmp_reporter.report.to_text().replace('\n', '')}",
+            code=Code.REPAIR_LOG,
+            phase=Phase.REPAIR,
+            stb_element=arrangement,
+        )
+        element._set_attribute_for_setter(attr_name, None)

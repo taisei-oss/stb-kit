@@ -260,9 +260,11 @@ def element_line_src_to_element_meshes(
     mesh_rc: _LocalMesh | None = element_line_to_element_mesh(
         element.rc, allow_polygons=allow_polygons, reporter=reporter
     )
-    mesh_s: _LocalMesh | None = element_line_to_element_mesh(
-        element.steel, allow_polygons=allow_polygons, reporter=reporter
-    )
+    mesh_s: _LocalMesh | None = None
+    if element.steel.shapes or element.steel.lengths:
+        mesh_s = element_line_to_element_mesh(
+            element.steel, allow_polygons=allow_polygons, reporter=reporter
+        )
     return mesh_rc, mesh_s
 
 

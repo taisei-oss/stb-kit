@@ -478,7 +478,9 @@ def stb_element_to_element_line(
         lengths_rc: list[float] = [length]
         if shapes_s and shapes_s[0].start and len(shapes_s) > 1:
             lengths_s = get_lengths(repo, stb_element, length, kind="S")
-        if include_steel or stb_element.kind_structure_or_none == "CFT":
+        if not shapes_s and stb_element.kind_structure_or_none == "SRC":
+            lengths_s = []
+        elif include_steel or stb_element.kind_structure_or_none == "CFT":
             lengths_s = check_lengths(
                 length, lengths_s, shapes_s, reporter, stb_element
             )

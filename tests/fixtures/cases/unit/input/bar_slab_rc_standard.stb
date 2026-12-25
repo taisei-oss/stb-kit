@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ST_BRIDGE xmlns:xs="http://www.w3.org/2001/XMLSchema" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns="https://www.building-smart.or.jp/dl" version="2.0.2">
+ <StbCommon project_name="bar_slab_rc_standard" app_name="stbkit-studio" app_version="0.1.0-beta.9" convert_app_name="stbkit-core-rs" convert_app_version="0.1.0-beta.9" strength_concrete="FC24"/>
+ <StbModel>
+  <StbNodes>
+   <StbNode id="1" X="0" Y="0" Z="0" kind="OTHER"/>
+   <StbNode id="2" X="5000" Y="0" Z="0" kind="OTHER"/>
+   <StbNode id="3" X="5000" Y="3000" Z="0" kind="OTHER"/>
+   <StbNode id="4" X="0" Y="3000" Z="0" kind="OTHER"/>
+  </StbNodes>
+  <StbMembers>
+   <StbSlabs>
+    <StbSlab id="1" name="S1" id_section="1" kind_structure="RC" kind_slab="NORMAL" isFoundation="false">
+     <StbNodeIdOrder>1 2 3 4
+     </StbNodeIdOrder>
+    </StbSlab>
+   </StbSlabs>
+  </StbMembers>
+  <StbSections>
+   <StbSecSlab_RC id="1" name="S1">
+    <StbSecFigureSlab_RC>
+     <StbSecSlab_RC_Straight depth="150"/>
+    </StbSecFigureSlab_RC>
+    <StbSecBarArrangementSlab_RC>
+     <StbSecBarSlab_RC_Standard pos="SHORT_TOP_COLUMN" D="D13" pitch="150"/>
+     <StbSecBarSlab_RC_Standard pos="SHORT_TOP_MID_END" D="D13" pitch="150"/>
+     <StbSecBarSlab_RC_Standard pos="SHORT_TOP_MID_CENTER" D="D13" pitch="150"/>
+     <StbSecBarSlab_RC_Standard pos="SHORT_BOTTOM_COLUMN" D="D13" pitch="150"/>
+     <StbSecBarSlab_RC_Standard pos="SHORT_BOTTOM_MID_END" D="D13" pitch="150"/>
+     <StbSecBarSlab_RC_Standard pos="SHORT_BOTTOM_MID_CENTER" D="D13" pitch="150"/>
+     <StbSecBarSlab_RC_Standard pos="LONG_TOP_COLUMN" D="D10" pitch="200"/>
+     <StbSecBarSlab_RC_Standard pos="LONG_TOP_MID_END" D="D10" pitch="200"/>
+     <StbSecBarSlab_RC_Standard pos="LONG_TOP_MID_CENTER" D="D10" pitch="200"/>
+     <StbSecBarSlab_RC_Standard pos="LONG_BOTTOM_COLUMN" D="D10" pitch="200"/>
+     <StbSecBarSlab_RC_Standard pos="LONG_BOTTOM_MID_END" D="D10" pitch="200"/>
+     <StbSecBarSlab_RC_Standard pos="LONG_BOTTOM_MID_CENTER" D="D10" pitch="200"/>
+    </StbSecBarArrangementSlab_RC>
+   </StbSecSlab_RC>
+  </StbSections>
+ </StbModel>
+</ST_BRIDGE>
